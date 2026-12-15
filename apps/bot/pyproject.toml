@@ -1,0 +1,27 @@
+[project]
+name = "fori-bot"
+version = "0.1.0"                       # release-please bumps it
+description = "fori-bot: the Bale and Telegram front door. Runs outside Iran, keeps 24 hours of chat state and calls the public API."
+requires-python = ">=3.14"
+dependencies = [
+  "fori-common",
+  "fastapi>=0.159",
+  "uvicorn>=0.40",
+  "httpx>=0.28",
+  "pydantic>=2.14",
+  "pydantic-settings>=2.16",
+  "pyjwt[crypto]>=2.15",
+  "redis>=8.1",
+  "structlog>=26.1",
+  "prometheus-client>=0.26",
+]
+
+[project.scripts]
+fori-bot = "fori_bot.__main__:run"
+
+[tool.uv.sources]
+fori-common = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.11,<0.13"]
+build-backend = "uv_build"

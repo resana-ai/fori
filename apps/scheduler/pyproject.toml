@@ -1,0 +1,23 @@
+[project]
+name = "fori-scheduler"
+version = "0.1.0"                       # release-please bumps it
+description = "fori-scheduler: holds, reminders, the waitlist, no-shows and rolling slot generation."
+requires-python = ">=3.14"
+dependencies = [
+  "fori-api",
+  "fori-common",
+  "anyio>=4.15",
+  "structlog>=26.1",
+  "prometheus-client>=0.26",
+]
+
+[project.scripts]
+fori-scheduler = "fori_scheduler.__main__:run"
+
+[tool.uv.sources]
+fori-api = { workspace = true }
+fori-common = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.11,<0.13"]
+build-backend = "uv_build"

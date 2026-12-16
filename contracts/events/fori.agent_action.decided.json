@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fori.resana.ai/events/fori.agent_action.decided.json",
+  "title": "fori.agent_action.decided",
+  "description": "A person decided on an agent's ``outward``/``critical`` request, or nobody did in time.\nCore's agent runtime resumes the run named by ``run_id``.",
+  "type": "object",
+  "required": [
+    "specversion",
+    "id",
+    "source",
+    "type",
+    "time",
+    "subject",
+    "data"
+  ],
+  "properties": {
+    "specversion": {
+      "const": "1.0"
+    },
+    "id": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "format": "uri"
+    },
+    "type": {
+      "const": "fori.agent_action.decided"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "subject": {
+      "type": "string"
+    },
+    "tenantid": {
+      "type": "string"
+    },
+    "datacontenttype": {
+      "const": "application/json"
+    },
+    "data": {
+      "additionalProperties": false,
+      "description": "A person decided on an agent's ``outward``/``critical`` request, or nobody did in time.\nCore's agent runtime resumes the run named by ``run_id``.",
+      "properties": {
+        "action_id": {
+          "title": "Action Id",
+          "type": "string"
+        },
+        "tenant_id": {
+          "title": "Tenant Id",
+          "type": "string"
+        },
+        "tool": {
+          "title": "Tool",
+          "type": "string"
+        },
+        "authority": {
+          "enum": [
+            "outward",
+            "critical"
+          ],
+          "title": "Authority",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "executed",
+            "failed",
+            "rejected",
+            "expired"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "agent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Agent"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Run Id"
+        },
+        "decided_at": {
+          "format": "date-time",
+          "title": "Decided At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action_id",
+        "tenant_id",
+        "tool",
+        "authority",
+        "status",
+        "decided_at"
+      ],
+      "title": "AgentActionDecided",
+      "type": "object"
+    }
+  }
+}

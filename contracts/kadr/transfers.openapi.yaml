@@ -1,0 +1,160 @@
+openapi: 3.1.0
+info:
+  title: Kadr transfer endpoints used by Fori
+  version: 2.0.0
+  summary: How Fori hands a consenting frontline applicant over to Kadr for an HQ role.
+  description: |
+    A recruiter selects a destination from GET /v1/transfers/jobs. Fori submits the
+    application to Kadr through REST or an approved propose_kadr_transfer action.
+    Core issues a five-minute client credentials token with audience=kadr to fori-api.
+    Kadr limits access by X-Resana-Org and matches the authenticated service with the
+    declared source. Fori creates a Core grant for the name and phone under the purpose
+    kadr.transfer. Kadr records the grant reference for audit. Only the issuing product
+    can check this grant with Core v2. The organization is never taken from a form field.
+    Fori refuses repeated transfers and replays the original response for identical
+    idempotent requests. Kadr deduplicates by candidate and job.
+  license:
+    name: Proprietary
+servers:
+  - url: "{kadr}"
+    variables:
+      kadr:
+        default: http://kadr-api:8000
+        description: FORI_KADR_API_URL
+security:
+  - resanaCore: [kadr.transfers:write]
+paths:
+  /v1/transfers/jobs:
+    get:
+      operationId: listTransferJobs
+      summary: The organization's non-confidential open and paused jobs, newest first
+      parameters:
+        - name: X-Resana-Org
+          in: header
+          required: true
+          schema: { type: string }
+        - name: q
+          in: query
+          description: Words in the job title.
+          schema: { type: string, maxLength: 100 }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 100 }
+        - name: cursor
+          in: query
+          description: Opaque next_cursor from the previous page. Omit when changing the search.
+          schema: { type: string, minLength: 1, maxLength: 512 }
+      responses:
+        "200":
+          description: Up to 100 destinations
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  next_cursor:
+                    type: [string, "null"]
+                    description: No more pages when absent or null.
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, title, status]
+                      properties:
+                        id: { type: string }
+                        title: { type: string }
+                        city: { type: [string, "null"] }
+                        status: { type: string, enum: [open, paused] }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /v1/transfers:
+    post:
+      operationId: receiveTransfer
+      summary: Receive one applicant from another Resana product
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, minLength: 8, maxLength: 255 }
+        - name: X-Resana-Org
+          in: header
+          required: true
+          description: The Core organisation id the applicant applied to.
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TransferIn" }
+      responses:
+        "201":
+          description: Kadr stored the candidate (or found the one an earlier call stored).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TransferOut" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TransferOut" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+components:
+  securitySchemes:
+    resanaCore:
+      type: oauth2
+      description: Resana Core client credentials with audience=kadr.
+      flows:
+        clientCredentials:
+          tokenUrl: "{core}/oauth/token"
+          scopes:
+            kadr.transfers:write: Hand candidates over to Kadr.
+  responses:
+    Problem:
+      description: RFC 9457 problem document.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+  schemas:
+    TransferIn:
+      type: object
+      additionalProperties: false
+      required: [source, job_id, consent_basis, candidate]
+      properties:
+        source:
+          type: object
+          additionalProperties: false
+          required: [product, ref]
+          properties:
+            product: { type: string, const: fori }
+            ref: { type: string, description: Fori application id. }
+        job_id: { type: string }
+        consent_basis: { type: string, pattern: "^grant:grt_", maxLength: 60 }
+        candidate:
+          type: object
+          additionalProperties: false
+          required: [name, phone]
+          properties:
+            name: { type: string, minLength: 2, maxLength: 200 }
+            phone: { type: string, pattern: "^\\+989\\d{9}$" }
+    TransferOut:
+      type: object
+      required: [candidate_id, application_id, job_id, duplicate]
+      properties:
+        candidate_id: { type: string }
+        application_id: { type: string }
+        job_id: { type: string }
+        duplicate: { type: boolean }
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }

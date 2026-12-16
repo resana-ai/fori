@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fori.resana.ai/events/core.realtime.screening.completed.json",
+  "title": "core.realtime.screening.completed",
+  "description": "Consumed, defined by Fori for Resana's realtime layer: the outcome of a voice screening\nFori asked for with ``fori.voice_screening.requested``. ``ref`` is the ``screening_id``;\nanswers are normalised values, never audio; the transcript stays a Core file.",
+  "type": "object",
+  "required": [
+    "specversion",
+    "id",
+    "source",
+    "type",
+    "time",
+    "subject",
+    "data"
+  ],
+  "properties": {
+    "specversion": {
+      "const": "1.0"
+    },
+    "id": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "format": "uri"
+    },
+    "type": {
+      "const": "core.realtime.screening.completed"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "subject": {
+      "type": "string"
+    },
+    "tenantid": {
+      "type": "string"
+    },
+    "datacontenttype": {
+      "const": "application/json"
+    },
+    "data": {
+      "$defs": {
+        "ScreeningAnswer": {
+          "additionalProperties": false,
+          "properties": {
+            "question_id": {
+              "title": "Question Id",
+              "type": "string"
+            },
+            "value": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Value"
+            }
+          },
+          "required": [
+            "question_id"
+          ],
+          "title": "ScreeningAnswer",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Consumed, defined by Fori for Resana's realtime layer: the outcome of a voice screening\nFori asked for with ``fori.voice_screening.requested``. ``ref`` is the ``screening_id``;\nanswers are normalised values, never audio; the transcript stays a Core file.",
+      "properties": {
+        "ref": {
+          "title": "Ref",
+          "type": "string"
+        },
+        "tenant_id": {
+          "title": "Tenant Id",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "completed",
+            "failed",
+            "unanswered"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "answers": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ScreeningAnswer"
+          },
+          "title": "Answers",
+          "type": "array"
+        },
+        "transcript_file_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Transcript File Id"
+        },
+        "completed_at": {
+          "format": "date-time",
+          "title": "Completed At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref",
+        "tenant_id",
+        "status",
+        "completed_at"
+      ],
+      "title": "VoiceScreeningCompleted",
+      "type": "object"
+    }
+  }
+}

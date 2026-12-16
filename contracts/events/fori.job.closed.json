@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fori.resana.ai/events/fori.job.closed.json",
+  "title": "fori.job.closed",
+  "description": "A branch's opening closed: every channel closes and manual ads get a removal task.",
+  "type": "object",
+  "required": [
+    "specversion",
+    "id",
+    "source",
+    "type",
+    "time",
+    "subject",
+    "data"
+  ],
+  "properties": {
+    "specversion": {
+      "const": "1.0"
+    },
+    "id": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "format": "uri"
+    },
+    "type": {
+      "const": "fori.job.closed"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "subject": {
+      "type": "string"
+    },
+    "tenantid": {
+      "type": "string"
+    },
+    "datacontenttype": {
+      "const": "application/json"
+    },
+    "data": {
+      "additionalProperties": false,
+      "description": "A branch's opening closed: every channel closes and manual ads get a removal task.",
+      "properties": {
+        "opening_id": {
+          "title": "Opening Id",
+          "type": "string"
+        },
+        "requisition_id": {
+          "title": "Requisition Id",
+          "type": "string"
+        },
+        "branch_id": {
+          "title": "Branch Id",
+          "type": "string"
+        },
+        "reason": {
+          "enum": [
+            "filled",
+            "paused",
+            "closed",
+            "expired"
+          ],
+          "title": "Reason",
+          "type": "string"
+        },
+        "filled_count": {
+          "title": "Filled Count",
+          "type": "integer"
+        },
+        "closed_at": {
+          "format": "date-time",
+          "title": "Closed At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "opening_id",
+        "requisition_id",
+        "branch_id",
+        "reason",
+        "filled_count",
+        "closed_at"
+      ],
+      "title": "JobClosed",
+      "type": "object"
+    }
+  }
+}

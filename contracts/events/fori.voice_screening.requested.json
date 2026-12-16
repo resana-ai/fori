@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fori.resana.ai/events/fori.voice_screening.requested.json",
+  "title": "fori.voice_screening.requested",
+  "description": "A person approved a voice screening: Resana's realtime layer calls the applicant, asks the\nlisted questions and answers with ``core.realtime.screening.completed`` (ref = screening_id).\nThe phone number is not in the event; the realtime layer reads it under ``consent_grant_id``.",
+  "type": "object",
+  "required": [
+    "specversion",
+    "id",
+    "source",
+    "type",
+    "time",
+    "subject",
+    "data"
+  ],
+  "properties": {
+    "specversion": {
+      "const": "1.0"
+    },
+    "id": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "format": "uri"
+    },
+    "type": {
+      "const": "fori.voice_screening.requested"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "subject": {
+      "type": "string"
+    },
+    "tenantid": {
+      "type": "string"
+    },
+    "datacontenttype": {
+      "const": "application/json"
+    },
+    "data": {
+      "$defs": {
+        "ScreeningQuestion": {
+          "additionalProperties": false,
+          "description": "One question of a voice screening: the id is the application answer it fills\n(``shift_coverage``, ``earliest_start``, ``document:<type>``, a custom question's key …).",
+          "properties": {
+            "question_id": {
+              "title": "Question Id",
+              "type": "string"
+            },
+            "text": {
+              "title": "Text",
+              "type": "string"
+            },
+            "answer_type": {
+              "enum": [
+                "yes_no",
+                "choice",
+                "number",
+                "text"
+              ],
+              "title": "Answer Type",
+              "type": "string"
+            },
+            "choices": {
+              "default": [],
+              "items": {
+                "type": "string"
+              },
+              "title": "Choices",
+              "type": "array"
+            }
+          },
+          "required": [
+            "question_id",
+            "text",
+            "answer_type"
+          ],
+          "title": "ScreeningQuestion",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "description": "A person approved a voice screening: Resana's realtime layer calls the applicant, asks the\nlisted questions and answers with ``core.realtime.screening.completed`` (ref = screening_id).\nThe phone number is not in the event; the realtime layer reads it under ``consent_grant_id``.",
+      "properties": {
+        "screening_id": {
+          "title": "Screening Id",
+          "type": "string"
+        },
+        "application_id": {
+          "title": "Application Id",
+          "type": "string"
+        },
+        "tenant_id": {
+          "title": "Tenant Id",
+          "type": "string"
+        },
+        "language": {
+          "enum": [
+            "fa",
+            "en"
+          ],
+          "title": "Language",
+          "type": "string"
+        },
+        "questions": {
+          "items": {
+            "$ref": "#/$defs/ScreeningQuestion"
+          },
+          "title": "Questions",
+          "type": "array"
+        },
+        "consent_grant_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Consent Grant Id"
+        },
+        "requested_at": {
+          "format": "date-time",
+          "title": "Requested At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "screening_id",
+        "application_id",
+        "tenant_id",
+        "language",
+        "questions",
+        "requested_at"
+      ],
+      "title": "VoiceScreeningRequested",
+      "type": "object"
+    }
+  }
+}

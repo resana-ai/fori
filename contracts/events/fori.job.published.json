@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fori.resana.ai/events/fori.job.published.json",
+  "title": "fori.job.published",
+  "description": "A branch's opening went live in its channels (Core ``jobs`` mirrors it, Moaref lists it).",
+  "type": "object",
+  "required": [
+    "specversion",
+    "id",
+    "source",
+    "type",
+    "time",
+    "subject",
+    "data"
+  ],
+  "properties": {
+    "specversion": {
+      "const": "1.0"
+    },
+    "id": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "format": "uri"
+    },
+    "type": {
+      "const": "fori.job.published"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "subject": {
+      "type": "string"
+    },
+    "tenantid": {
+      "type": "string"
+    },
+    "datacontenttype": {
+      "const": "application/json"
+    },
+    "data": {
+      "$defs": {
+        "ChannelRef": {
+          "additionalProperties": false,
+          "properties": {
+            "channel": {
+              "title": "Channel",
+              "type": "string"
+            },
+            "mode": {
+              "enum": [
+                "resana",
+                "own_channel",
+                "api",
+                "companion",
+                "guided_manual",
+                "qr"
+              ],
+              "title": "Mode",
+              "type": "string"
+            }
+          },
+          "required": [
+            "channel",
+            "mode"
+          ],
+          "title": "ChannelRef",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "description": "A branch's opening went live in its channels (Core ``jobs`` mirrors it, Moaref lists it).",
+      "properties": {
+        "opening_id": {
+          "title": "Opening Id",
+          "type": "string"
+        },
+        "requisition_id": {
+          "title": "Requisition Id",
+          "type": "string"
+        },
+        "tenant_id": {
+          "title": "Tenant Id",
+          "type": "string"
+        },
+        "branch_id": {
+          "title": "Branch Id",
+          "type": "string"
+        },
+        "channels": {
+          "items": {
+            "$ref": "#/$defs/ChannelRef"
+          },
+          "title": "Channels",
+          "type": "array"
+        },
+        "published_at": {
+          "format": "date-time",
+          "title": "Published At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "opening_id",
+        "requisition_id",
+        "tenant_id",
+        "branch_id",
+        "channels",
+        "published_at"
+      ],
+      "title": "JobPublished",
+      "type": "object"
+    }
+  }
+}

@@ -1,0 +1,58 @@
+"""Publish ``fori.*`` events through the outbox (validated against the catalog) and audit records.
+
+Partition key = the entity the event is about (``opening_id`` for jobs, ``application_id`` for the
+rest), so a consumer sees one application's events in order.
+"""
+
+from typing import Any
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from fori_api.events.catalog import EVENTS
+from fori_api.events.outbox import audit as outbox_audit
+from fori_api.events.outbox import emit
+from fori_api.security import Principal
+
+_SUBJECT = {
+    "fori.job.published": "opening_id",
+    "fori.job.closed": "opening_id",
+    "fori.agent_action.decided": "action_id",
+}
+
+
+def publish(session: AsyncSession, event_type: str, *, tenant_id: str, **data: Any) -> str:
+    schema = EVENTS[event_type]
+    if "tenant_id" in schema.model_fields:
+        data = {**data, "tenant_id": tenant_id}
+    model = schema.model_validate(data)
+    subject = str(data[_SUBJECT.get(event_type, "application_id")])
+    return emit(
+        session,
+        type=event_type,
+        subject=subject,
+        data=model.model_dump(mode="json"),
+        tenant_id=tenant_id,
+    )
+
+
+def audit(
+    session: AsyncSession,
+    principal: Principal | None,
+    *,
+    tenant_id: str | None,
+    action: str,
+    target: str,
+    details: dict[str, Any] | None = None,
+    actor: str | None = None,
+) -> None:
+    """Core ``audit``: who did what to which id. ``details`` holds ids and enums only."""
+    outbox_audit(
+        session,
+        tenant_id=tenant_id,
+        actor=actor or (f"user:{principal.sub}" if principal else "system:fori"),
+        action=f"fori.{action}",
+        target=target,
+        agent=principal.agent if principal else None,
+        run=principal.run_id if principal else None,
+        details=details,
+    )

@@ -1,0 +1,422 @@
+{
+  "meta": {
+    "name": "Fori",
+    "title": "Fori: fast hiring for branches",
+    "description": "Store and restaurant jobs near you: apply in two minutes and book your interview on the spot."
+  },
+  "public": {
+    "footer": "Fori, part of Resana · No employer ever asks you for money to get hired.",
+    "scriptHelp": "You can apply and save a draft without JavaScript.",
+    "loading": "Loading…",
+    "skip": "Skip to content",
+    "theme": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "language": "Language"
+  },
+  "home": {
+    "title": "A job near home, an answer today",
+    "subtitle": "Open a Fori ad from a channel link, a branch poster or an SMS; applying takes two minutes and you book your interview right away.",
+    "stepNumbers": {
+      "0": "1",
+      "1": "2",
+      "2": "3"
+    },
+    "steps": {
+      "one": "Open the ad link or scan the QR code on the branch poster.",
+      "two": "Confirm your mobile number and answer a few short questions.",
+      "three": "If you qualify, pick an interview or trial-shift time on the spot."
+    },
+    "lostTitle": "Lost your «My application» link?",
+    "lostBody": "Enter the number you applied with and we'll text you a fresh link.",
+    "noMoney": "Fori and its employers never ask for money to apply, interview or get hired."
+  },
+  "notices": {
+    "draft_saved": "Draft saved. Return through this link to finish your application.",
+    "applied": "Your application is in. We've also texted you the link to this page.",
+    "answers_fixed": "Your answers were corrected and we checked them against the job again.",
+    "already_applied": "You've already applied for this ad; here is where it stands.",
+    "booked": "Your booking is saved. Keep the reference below.",
+    "cancelled": "Your booking is cancelled and the seat went to the next person.",
+    "waitlisted": "You're on the waitlist; we'll text you when a seat opens.",
+    "withdrawn": "You've withdrawn. Good luck!",
+    "link_sent": "If this number has an application, a fresh link is on its way by SMS.",
+    "reported": "Thanks. Resana's team will review this ad.",
+    "review_requested": "We've asked a person to review your application.",
+    "pool_on": "We'll send you new openings from now on.",
+    "pool_off": "We won't send you new openings any more.",
+    "transfer_answered": "Your answer went to the branch.",
+    "move_answered": "Your answer about the new time is saved.",
+    "uploaded": "File received. It reaches the branch after a security scan.",
+    "verified": "This phone is verified."
+  },
+  "problems": {
+    "error": "Something went wrong. Please try again.",
+    "validation_error": "Some answers aren't right; please check them again.",
+    "not_found": "Not found.",
+    "forbidden": "You can't do that.",
+    "conflict": "Things changed in the meantime; reopen the page.",
+    "invalid_transition": "That isn't possible right now.",
+    "opening_closed": "This ad no longer takes applications.",
+    "hold_expired": "The time for keeping this seat ran out.",
+    "token_invalid": "This link no longer works.",
+    "otp_invalid": "The code is wrong or has expired.",
+    "resume_unavailable": "We couldn't open this draft. Verify the mobile number used for the original application.",
+    "choose_branch_age": "Select a branch and an age group before sending your application.",
+    "otp_rate_limited": "Too many code requests; try again in a little while.",
+    "code_locked": "Too many wrong codes; try again in a few minutes.",
+    "rate_limited": "Too many requests; try again in a little while.",
+    "not_iranian_mobile": "Enter an Iranian mobile number (like 0912 123 4567).",
+    "not_eligible": "You don't meet the requirements for this job.",
+    "under_legal_age": "Iranian labour law doesn't allow hiring people under 15.",
+    "application_stopped": "Applicants must be at least 15. We removed your draft without sending an application.",
+    "removal_failed": "We couldn't confirm draft removal. Select your age group again and try once more.",
+    "reschedule_limit_reached": "The time can't be changed any more.",
+    "active_booking_exists": "You already have a booked time.",
+    "already_applied": "You've already applied for this ad.",
+    "booking_unknown": "Your booking could not be verified. Check the latest status before choosing another time.",
+    "invalid_booking_request": "Reopen your application to pick a time.",
+    "idempotency_key_reused": "This booking form has already been used. Check the current booking below.",
+    "slot_full": "That time just filled up; please pick another.",
+    "device_verification_required": "First verify this phone with an SMS code.",
+    "already_fixed": "Answers can only be corrected once.",
+    "file_type": "Choose a photo (JPG, PNG, HEIC) or a PDF.",
+    "upload_failed": "The file didn't upload; please try again.",
+    "seat_taken": "This seat is not free any more."
+  },
+  "phone": {
+    "phone": "Mobile number",
+    "phoneHint": "We'll text a confirmation code to this number.",
+    "continueSms": "After I verify, send one text with a link to continue later.",
+    "send": "Send code",
+    "sentTo": "We texted the code to {to}.",
+    "code": "Confirmation code",
+    "codeHint": "The 5 or 6 digit code from the SMS",
+    "verify": "Confirm",
+    "again": "Wrong number? Send it again",
+    "noMoney": "Applying never costs money."
+  },
+  "ad": {
+    "verified": "Verified employer",
+    "branch": "{name} branch",
+    "paused": "This ad isn't taking new applications right now.",
+    "closed": "This ad is closed. Have a look at these nearby:",
+    "employment": "Employment",
+    "shifts": "Shifts",
+    "address": "Address",
+    "map": "Map",
+    "documents": "Documents needed",
+    "deadline": "Deadline",
+    "rules": "Requirements",
+    "apply": "Apply in two minutes",
+    "noMoney": "No employer charges money to hire you.",
+    "report": "Report a suspicious ad"
+  },
+  "apply": {
+    "title": "Apply",
+    "heading": "Apply for {title} — {branch}",
+    "steps": {
+      "phone": "Phone",
+      "code": "Verify",
+      "answers": "Answers"
+    },
+    "closed": "This ad isn't taking new applications right now.",
+    "unavailable": "This link is no longer available. If you already applied, open your applicant portal to check your status.",
+    "restart": "Start a new application",
+    "returning": "To open your saved answers, verify the mobile number you used to start this application.",
+    "save": "Save draft",
+    "saving": "You can return through this link for seven days from when you started. Saving does not send your application.",
+    "name": "Full name",
+    "branches": "Which branches suit you? (up to {max})",
+    "shifts": "Which shifts can you work?",
+    "night": "includes night hours",
+    "dayShifts": "Only shifts without night hours are available for your age group.",
+    "noDayShifts": "All shifts include night hours. None are available for your age group.",
+    "stopHint": "You must be at least 15 to apply. You can remove this draft without sending an application.",
+    "removeDraft": "Remove my draft",
+    "coverage": "How many shifts a week?",
+    "coverageHint": "A number, e.g. 5",
+    "age": "Your age",
+    "ages": {
+      "adult": "18 or older",
+      "young_worker": "15 to 17",
+      "under_15": "Under 15"
+    },
+    "experience": "Experience in this role",
+    "experiences": {
+      "none": "None",
+      "under_1y": "Under a year",
+      "1_3y": "One to three years",
+      "over_3y": "Over three years"
+    },
+    "start": "When can you start?",
+    "startHint": "Leave empty if any day works.",
+    "documentQuestion": "Do you have your {document}?",
+    "documentNames": {
+      "national_id_card": "national ID card",
+      "health_card": "health card",
+      "no_criminal_record": "criminal record clearance",
+      "education_certificate": "education certificate",
+      "insurance_record": "insurance record",
+      "work_permit": "work permit"
+    },
+    "choices": {
+      "have": "I have it",
+      "getting": "I’m getting it",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "pool": "If not this time, send me similar openings for a year.",
+    "consent": "By sending, your number and answers go only to this branch for this hire and are kept under Resana's privacy policy.",
+    "submit": "Send application",
+    "calendar": "Choose a date",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "today": "Today",
+    "clear": "Clear",
+    "close": "Close",
+    "optional": "Optional"
+  },
+  "report": {
+    "title": "Report a suspicious ad",
+    "body": "If someone asked you for money to get hired or the ad looks fake, tell us. Your name is never shared with the employer.",
+    "reason": "What went wrong?",
+    "reasons": {
+      "asks_money": "They asked for money to apply or be hired",
+      "fake_brand": "It doesn't look like the ad really comes from this brand",
+      "discrimination": "A discriminatory requirement (gender, ethnicity, looks…)",
+      "other": "Something else"
+    },
+    "details": "More details",
+    "send": "Send report"
+  },
+  "branch": {
+    "title": "Jobs at {name}",
+    "none": "This branch has no open ads right now.",
+    "nearby": "Open ads nearby"
+  },
+  "status": {
+    "submitted": "Received",
+    "eligible": "You meet the requirements",
+    "not_eligible": "You don't meet the requirements",
+    "needs_review": "Waiting for review",
+    "waitlisted": "On the waitlist",
+    "booked": "Interview booked",
+    "interviewed": "Interviewed",
+    "trial": "Trial shift",
+    "on_hold": "Decision pending",
+    "offered": "Job offer",
+    "hired": "Hired",
+    "rejected": "Not this time",
+    "withdrawn": "Withdrawn"
+  },
+  "portal": {
+    "title": "My application",
+    "hello": "Hi {name}",
+    "current": "Your application",
+    "others": "Your other applications",
+    "result": {
+      "eligible": "You meet the requirements",
+      "not_eligible": "You don't meet the requirements",
+      "needs_review": "Needs review"
+    },
+    "booking": {
+      "interview": "Your group interview",
+      "trial": "Your trial shift",
+      "map": "Directions",
+      "expires": "Held until {when}",
+      "receipt": "Booking reference",
+      "refresh": "Refresh booking status",
+      "retry": "Finish this booking",
+      "held": "This time is only held for you for a few minutes.",
+      "code": "Show this code to the manager at the branch to check in.",
+      "qrAlt": "Check-in QR code",
+      "proposed": "The branch suggests moving your time to {when}.",
+      "accept": "Accept",
+      "decline": "No, keep my time",
+      "change": "Change time ({left} left)",
+      "cancel": "Cancel booking"
+    },
+    "slots": {
+      "title": "Pick an interview time",
+      "alternatives": "Choose another available time",
+      "empty": "No free times right now. Check this page again later.",
+      "closed": "This branch is no longer taking interview bookings for this job.",
+      "seats": "Available seats · {count}",
+      "book": "Book",
+      "none": "No free times right now. Join the waitlist and we'll text you the first free seat.",
+      "waitlist": "Join the {branch} waitlist"
+    },
+    "waitlist": {
+      "offered": "A seat opened at {branch}; it's held for you until {until}.",
+      "answer": "Answer",
+      "waiting": "You're on the {branch} waitlist."
+    },
+    "offer": {
+      "sent": "You've got a job offer!",
+      "accepted": "You accepted the offer. The branch will arrange your first day.",
+      "open": "See the offer"
+    },
+    "transfer": {
+      "body": "The branch suggests working at another branch of the same company.",
+      "accept": "Sounds good",
+      "decline": "No, thanks"
+    },
+    "documents": {
+      "title": "Documents to send",
+      "open": "Send documents"
+    },
+    "fix": {
+      "title": "Fix my answers",
+      "once": "You can fix your answers once. After you send them, we check them against the job again.",
+      "submit": "Send and check again",
+      "back": "Back to my application",
+      "prompt": "Answered something wrong? You can fix your answers once.",
+      "action": "Fix my answers",
+      "closed": "This ad no longer takes applications; you can ask a person to review yours."
+    },
+    "review": {
+      "open": "A person is reviewing your application (by {due}).",
+      "answer": "Review result:",
+      "ask": "Think it's a mistake? Ask a person to review",
+      "reason": "Your explanation",
+      "reasonHint": "E.g. «I have experience but picked the wrong option».",
+      "send": "Ask for a review"
+    },
+    "pool": {
+      "on": "We'll send you new openings until {until}.",
+      "off": "If not this time, shall we send you new openings?",
+      "start": "Yes, keep me posted",
+      "stop": "Stop sending"
+    },
+    "withdraw": {
+      "title": "Withdraw this application",
+      "body": "Withdrawing frees your booked time and closes the application.",
+      "reason": "Reason (optional)",
+      "confirm": "Withdraw"
+    }
+  },
+  "confirm": {
+    "title": "Your interview",
+    "map": "Directions",
+    "state": {
+      "held": "This time isn't confirmed yet.",
+      "cancelled": "This booking was cancelled.",
+      "attended": "You're checked in.",
+      "no_show": "This time has passed."
+    },
+    "coming": "I'm coming",
+    "another": "I need another time",
+    "notComing": "I can't come",
+    "pick": "Pick another time",
+    "noSlots": "No other time is free right now.",
+    "move": "Move to this time",
+    "back": "Back",
+    "done": {
+      "coming": "Thanks! See you there.",
+      "not_coming": "Thanks for letting us know. Your seat went to the next person.",
+      "rescheduled": "Your time changed; a confirmation SMS is on its way."
+    }
+  },
+  "waitlist": {
+    "title": "A seat for you",
+    "body": "An interview seat opened up and is held for you for 30 minutes. If you pass, you stay on the list.",
+    "accept": "I want this time",
+    "decline": "No, keep me on the list",
+    "accepted": "The seat is booked for you. We've texted the details.",
+    "declined": "OK, you stay on the waitlist."
+  },
+  "device": {
+    "title": "Verify this phone",
+    "body": "For your safety this page only opens on the applicant's phone. Enter {phone} and we'll text you a code."
+  },
+  "offer": {
+    "title": "Job offer",
+    "heading": "Job offer: {role}",
+    "branch": "Branch",
+    "shift": "Shift",
+    "pay": "Pay",
+    "contract": "Contract",
+    "contracts": {
+      "full_time": "Full time",
+      "part_time": "Part time",
+      "seasonal": "Seasonal",
+      "temporary": "Temporary"
+    },
+    "start": "Start",
+    "insurance": "With social insurance from day one.",
+    "expires": "Please answer by {when}.",
+    "accept": "I accept",
+    "decline": "I'll pass",
+    "reason": "Reason (optional; it helps improve offers)",
+    "confirmDecline": "Send my answer",
+    "accepted": "Congratulations! You've accepted. The branch will call you about your first day.",
+    "declined": "Your answer is saved. Thanks for letting us know.",
+    "state": {
+      "accepted": "You've accepted this offer.",
+      "declined": "You declined this offer.",
+      "expired": "This offer has expired.",
+      "withdrawn": "The branch withdrew this offer."
+    }
+  },
+  "replacement": {
+    "title": "A free seat",
+    "heading": "A {role} seat is free. Can you come?",
+    "branch": "Branch",
+    "address": "Address",
+    "shift": "Shift",
+    "pay": "Pay",
+    "start": "Start",
+    "firstYes": "The first yes takes the seat. You can answer until {when}.",
+    "yes": "Yes, I can come",
+    "no": "No, not this time",
+    "noHarm": "Saying no does not change your application.",
+    "state": {
+      "yes": "You took the seat. The branch will contact you about the next step.",
+      "no": "Your answer is saved. Your application stays as it was.",
+      "taken": "Someone else took this seat first. Your application stays as it was.",
+      "closed": "The branch does not need anyone for this seat any more.",
+      "late": "The time to answer is over. Your application stays as it was."
+    }
+  },
+  "documents": {
+    "title": "Send documents",
+    "due": "by {when}",
+    "status": {
+      "requested": "Waiting for a file",
+      "uploaded": "Received",
+      "ready_for_review": "Being reviewed",
+      "accepted": "Accepted",
+      "resend": "Please resend",
+      "rejected": "Rejected",
+      "waived": "Not needed"
+    },
+    "file": "Photo or PDF",
+    "upload": "Send",
+    "privacy": "Files are scanned before anyone opens them, and only this hire's branch can see them."
+  },
+  "expired": {
+    "link": {
+      "title": "This link no longer works",
+      "body": "It may have expired or been used already."
+    },
+    "hold": {
+      "title": "This seat isn't held any more",
+      "body": "The 30 minutes ran out; you're still on the waitlist."
+    },
+    "busy": {
+      "title": "One moment",
+      "body": "Lots of requests right now; reopen the page in a minute."
+    },
+    "newLink": "Get a fresh link"
+  },
+  "errors": {
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "The ad may be closed or the link mistyped.",
+    "home": "Home",
+    "genericTitle": "Something went wrong",
+    "genericBody": "Please try again. If it keeps happening, come back in a few minutes.",
+    "retry": "Try again"
+  }
+}

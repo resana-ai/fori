@@ -1,0 +1,93 @@
+@import "tailwindcss";
+@import "@resana/ui/styles.css";
+@import "@resana/ui/iso.css";
+@import "@resana/ui/refine.css";
+
+/* Keep the shared, self-hosted Vazirmatn and Sora subsets on the applicant path.
+   A second full Persian font is costly on a cellular connection. */
+:root {
+  --bg: #f6f6f6;
+  --surface: #fff;
+  --surface-2: #ebebeb;
+  --raised: var(--surface);
+  --sunken: var(--bg);
+  --fg: #090909;
+  --muted: #525252;
+  --line: #dbdbdb;
+  --line-strong: #bcbcbc;
+  --accent: #101010;
+  --accent-solid: var(--accent);
+  --accent-ink: #fff;
+  --product: var(--accent);
+  --product-strong: var(--accent);
+  --product-fg: var(--accent);
+  --product-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  --on-product: var(--accent-ink);
+  --success-fg: var(--fg);
+  --success-soft: var(--surface-2);
+  --info-fg: var(--fg);
+  --info-soft: var(--surface-2);
+  --ring: var(--accent);
+  --radius-control: 8px;
+  --radius-card: 10px;
+  --elev-card: 0 4px 12px -6px #00000010;
+}
+
+:root[data-theme="dark"] {
+  --bg: #090909;
+  --surface: #121212;
+  --surface-2: #1b1b1b;
+  --raised: var(--surface-2);
+  --fg: #f6f6f6;
+  --muted: #ababab;
+  --line: #2b2b2b;
+  --line-strong: #424242;
+  --accent: #f6f6f6;
+  --accent-ink: #090909;
+}
+
+body.font-sans {
+  font-family: var(--font-sans);
+}
+body svg.lucide {
+  stroke-width: 1.55;
+}
+body :is(.btn-primary, .bg-product-strong.text-white) {
+  background: var(--accent-solid);
+  color: var(--accent-ink);
+  font-weight: 620;
+  box-shadow: none;
+}
+body .btn-primary::before {
+  display: none;
+}
+body :is([data-slot="button"], [data-slot="input"], [role="menuitemradio"], [role="menuitem"]) {
+  min-block-size: 44px;
+}
+body [data-slot="button"] {
+  min-inline-size: 44px;
+}
+header:has(> .applicant-controls) {
+  padding-block: 12px;
+  border-bottom: 1px solid var(--line);
+}
+header:has(> .applicant-controls) > a {
+  min-block-size: 44px;
+}
+body:has([data-slot="applicant-fallback"] noscript a) .applicant-controls {
+  display: none;
+}
+@media (max-width: 640px) {
+  form fieldset:has(> label input[type="radio"], > label input[type="checkbox"]) {
+    gap: 0;
+    min-inline-size: 0;
+  }
+  form fieldset > label:has(input[type="radio"], input[type="checkbox"]) {
+    min-block-size: 44px;
+    overflow-wrap: anywhere;
+  }
+  [data-slot="input"],
+  [data-slot="textarea"] {
+    font-size: 1rem;
+  }
+}

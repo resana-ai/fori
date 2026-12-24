@@ -1,0 +1,62 @@
+# Fori: frontline (hourly, high-volume) hiring for branches and HQ.
+id: fori
+name: { en: Fori, fa: فوری }
+summary:
+  en: Frontline hiring for branches — openings, interview slots, one-tap applications and offers.
+  fa: استخدام سریع نیروی صف برای شعبه‌ها — موقعیت، نوبت مصاحبه، درخواست سریع و پیشنهاد کار.
+public_url: ${FORI_WEB_URL:-http://localhost:3000}
+api_url: ${FORI_API_URL:-http://fori-api:8000}
+mcp:
+  url: ${FORI_API_URL:-http://fori-api:8000}/mcp
+  audience: fori
+oidc_clients:
+  - client_id: fori
+    name: Fori manager
+    type: public
+    redirect_uris: ["${FORI_WEB_URL:-http://localhost:3000}/api/auth/callback"]
+    post_logout_redirect_uris: ["${FORI_WEB_URL:-http://localhost:3000}"]
+    scopes: [openid, profile, email, offline_access, "fori.*", core.me:read, core.orgs:write, core.authz:read, core.billing:read, core.products:read, core.notifications:read, core.files:write, core.documents:use, core.ai:use, core.approvals:write, core.connections:read, core.webhooks:write, core.admin]
+  # kadr.transfers:write: a token for Kadr's API (Kadr accepts it from Fori), see accepts_from
+  - { client_id: fori-api, name: Fori API, grant_types: [client_credentials], scopes: [platform, "fori.*", kadr.transfers:write, core.orgs:read, core.authz:write, core.otp:write, core.grants:write, core.dsr:write, core.billing:write, core.products:write, core.notifications:write, core.messages:write, core.files:write, core.documents:use, core.ai:use, core.ai:write, core.approvals:write, core.connections:read, core.connectors:use, core.webhooks:write, core.jobs:write, core.hires:write] }
+  - { client_id: fori-bot, name: Fori messenger bot, grant_types: [client_credentials], scopes: [fori.public:bot] }
+roles: [owner, admin, fori_admin, fori_hq, fori_branch_manager, fori_interviewer, viewer]
+scopes:
+  - { name: fori.profile:read, agent: true, description: { en: See your Fori profile, fa: دیدن نمایه‌ی فوری } }
+  - { name: fori.branches:read, agent: true, description: { en: See branches, fa: دیدن شعبه‌ها } }
+  - { name: fori.branches:write, description: { en: Manage branches, fa: مدیریت شعبه‌ها } }
+  - { name: fori.requisitions:read, agent: true, description: { en: See requisitions, fa: دیدن درخواست‌های نیرو } }
+  - { name: fori.requisitions:write, agent: true, description: { en: Create requisitions, fa: ثبت درخواست نیرو } }
+  - { name: fori.openings:read, agent: true, description: { en: See openings, fa: دیدن موقعیت‌ها } }
+  - { name: fori.publications:write, agent: true, description: { en: Publish openings, fa: انتشار موقعیت‌ها } }
+  - { name: fori.slots:read, agent: true, description: { en: See interview slots, fa: دیدن نوبت‌های مصاحبه } }
+  - { name: fori.slots:write, description: { en: Manage interview slots, fa: مدیریت نوبت‌های مصاحبه } }
+  - { name: fori.applications:read, agent: true, description: { en: See applications, fa: دیدن درخواست‌ها } }
+  - { name: fori.applications:write, description: { en: Update applications, fa: به‌روزرسانی درخواست‌ها } }
+  - { name: fori.decisions:write, description: { en: Accept or reject applicants, fa: پذیرش یا رد متقاضی } }
+  - { name: fori.offers:write, agent: true, description: { en: Send offers, fa: ارسال پیشنهاد کار } }
+  - { name: fori.hires:read, accepts_from: [moaref], description: { en: See hires, fa: دیدن استخدام‌شده‌ها } }
+  - { name: fori.referrals:write, description: { en: Refer people, fa: معرفی افراد } }
+  - { name: fori.reports:read, agent: true, description: { en: See reports, fa: دیدن گزارش‌ها } }
+  - { name: fori.exports:read, description: { en: Export data, fa: خروجی گرفتن } }
+  - { name: fori.settings:read, description: { en: See settings, fa: دیدن تنظیمات } }
+  - { name: fori.settings:write, description: { en: Change settings, fa: تغییر تنظیمات } }
+  - { name: fori.webhooks:write, description: { en: Manage webhooks, fa: مدیریت وبهوک‌ها } }
+  - { name: fori.public:bot, description: { en: Messenger bot access to public flows, fa: دسترسی ربات پیام‌رسان به بخش عمومی } }
+events:
+  publishes:
+    - fori.job.published
+    - fori.job.closed
+    - fori.application.received
+    - fori.application.status_changed
+    - fori.interview.booked
+    - fori.candidate.hired
+    - fori.candidate.started
+  public_data: [fori.job.published]
+  consumes: ["core.*", pazira.onboarding.completed]
+tools:
+  list_branch_openings: read
+  get_branch_funnel: read
+  list_slots: read
+  create_opening: write
+  publish_opening: outward
+  send_offer: outward

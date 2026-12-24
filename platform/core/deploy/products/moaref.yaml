@@ -1,0 +1,64 @@
+# Moaref: employee referral programmes with rewards and payroll export.
+id: moaref
+name: { en: Moaref, fa: معرف }
+summary:
+  en: Employee referrals — programmes, share links, referral tracking, rewards and payroll export.
+  fa: معرفی کارکنان — برنامه‌ها، لینک اشتراک، پیگیری معرفی، پاداش و خروجی حقوق.
+public_url: ${MOAREF_WEB_URL:-http://localhost:3000}
+api_url: ${MOAREF_API_URL:-http://moaref-api:8000}
+mcp:
+  url: ${MOAREF_API_URL:-http://moaref-api:8000}/mcp
+  audience: moaref
+oidc_clients:
+  - client_id: moaref
+    name: Moaref
+    type: public
+    redirect_uris: ["${MOAREF_WEB_URL:-http://localhost:3000}/api/auth/callback"]
+    post_logout_redirect_uris: ["${MOAREF_WEB_URL:-http://localhost:3000}"]
+    scopes: [openid, profile, email, offline_access, "moaref.*", core.me:read, core.people:read, core.orgs:write, core.authz:read, core.billing:read, core.products:read, core.notifications:read, core.files:write, core.documents:use, core.approvals:write, core.webhooks:write, core.admin]
+  # fori.hires:read: a token for Fori's API (Fori accepts it from Moaref), see accepts_from
+  - { client_id: moaref-api, name: Moaref API, grant_types: [client_credentials], scopes: [platform, "moaref.*", fori.hires:read, core.people:read, core.orgs:read, core.authz:write, core.otp:write, core.grants:write, core.dsr:write, core.billing:write, core.products:write, core.notifications:write, core.messages:write, core.files:write, core.documents:use, core.approvals:write, core.webhooks:write, core.jobs:write, core.applications:write, core.hires:read] }
+roles: [owner, admin, moaref_admin, moaref_hr, moaref_finance, member]
+scopes:
+  - { name: moaref.programs:read, agent: true, description: { en: See referral programmes, fa: دیدن برنامه‌های معرفی } }
+  - { name: moaref.programs:write, description: { en: Manage referral programmes, fa: مدیریت برنامه‌های معرفی } }
+  - { name: moaref.jobs:read, agent: true, description: { en: See referable jobs, fa: دیدن موقعیت‌های قابل معرفی } }
+  - { name: moaref.jobs:write, description: { en: Manage referable jobs, fa: مدیریت موقعیت‌ها } }
+  - { name: moaref.campaigns:read, description: { en: See referral campaigns, fa: دیدن کمپین‌های معرفی } }
+  - { name: moaref.campaigns:write, description: { en: Run referral campaigns, fa: اجرای کمپین معرفی } }
+  - { name: moaref.members:read, description: { en: See members, fa: دیدن اعضا } }
+  - { name: moaref.members:write, description: { en: Manage members, fa: مدیریت اعضا } }
+  - { name: moaref.referrals:read, agent: true, description: { en: See referrals, fa: دیدن معرفی‌ها } }
+  - { name: moaref.referrals:write, agent: true, description: { en: Refer candidates, fa: معرفی کاندید } }
+  - { name: moaref.me:read, agent: true, description: { en: See your referrals and rewards, fa: دیدن معرفی‌ها و پاداش‌های خودتان } }
+  - { name: moaref.me:write, description: { en: Update your referral profile, fa: به‌روزرسانی نمایه‌ی معرفی } }
+  - { name: moaref.rewards:read, description: { en: See rewards, fa: دیدن پاداش‌ها } }
+  - { name: moaref.rewards:write, description: { en: Approve rewards, fa: تأیید پاداش‌ها } }
+  - { name: moaref.payroll:read, description: { en: See payroll batches, fa: دیدن دسته‌های حقوق } }
+  - { name: moaref.payroll:write, description: { en: Export payroll batches, fa: خروجی دسته‌ی حقوق } }
+  - { name: moaref.ats:read, description: { en: See ATS links, fa: دیدن اتصال‌های ATS } }
+  - { name: moaref.ats:write, description: { en: Manage ATS links, fa: مدیریت اتصال‌های ATS } }
+  - { name: moaref.settings:read, description: { en: See settings, fa: دیدن تنظیمات } }
+  - { name: moaref.settings:write, description: { en: Change settings, fa: تغییر تنظیمات } }
+  - { name: moaref.reports:read, agent: true, description: { en: See reports, fa: دیدن گزارش‌ها } }
+events:
+  publishes:
+    - moaref.referral.submitted
+    - moaref.referral.status_changed
+    - moaref.reward.approved
+    - moaref.reward.paid
+    - moaref.payroll_batch.exported
+  consumes:
+    - "core.*"
+    - kadr.application.stage_changed
+    - kadr.candidate.hired
+    - kadr.job.published
+    - kadr.job.closed
+    - pazira.new_hire.withdrawn
+    - pazira.probation.ended
+tools:
+  list_referable_jobs: read
+  get_my_referrals: read
+  get_share_link: read
+  list_referrals: read
+  refer_candidate: outward

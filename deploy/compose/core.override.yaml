@@ -1,0 +1,21 @@
+# Fori's additions to Resana Core's compose services (platform/core/deploy/compose/core.yaml),
+# merged by compose.yaml's `include`. Relative paths resolve from that file's directory, so the
+# repository root is ../../../.. here.
+x-fori-core: &fori-core
+  volumes:
+    # Core registers Fori from its manifest: plans, scopes, OIDC clients (fori, fori-api,
+    # fori-bot), notification kinds and the MCP server
+    - ../../../../deploy/resana:/manifests:ro
+  environment:
+    CORE_PRODUCT_MANIFESTS: /manifests
+    CORE_CONTACT_HASH_KEY: ${CORE_CONTACT_HASH_KEY}
+    CORE_STAFF_EMAILS: ${CORE_STAFF_EMAILS}
+    CORE_SMS_WEBHOOK_SECRET: ${CORE_SMS_WEBHOOK_SECRET}
+    CORE_WEBHOOK_ALLOW_PRIVATE: "true" # customer webhooks may point at Mailpit on this network
+
+services:
+  core-migrate: *fori-core
+  core: *fori-core
+  core-worker: *fori-core
+  core-scheduler: *fori-core
+  core-agents: *fori-core

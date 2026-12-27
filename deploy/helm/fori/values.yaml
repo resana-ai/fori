@@ -1,0 +1,302 @@
+# Defaults for every environment; per-environment values live in resana-ai/gitops
+# (envs/<env>/products/fori.yaml). values.schema.json validates this file.
+
+environment: production
+team: fori
+
+image:
+  registry: ghcr.io
+  repository: resana-ai/fori
+  tag: "" # defaults to .Chart.AppVersion
+  digests: {}
+  requireDigests: false
+  pullPolicy: IfNotPresent
+
+host: fori.resana.ai
+gateway: { name: public, namespace: envoy-gateway-system, sectionName: https }
+
+kafka:
+  bootstrap: kafka-bootstrap.kafka.svc:9092
+
+components:
+  # fori-manager: the branch PWA and the HQ console on the product host.
+  manager:
+    enabled: true
+    port: 3000
+    path: /
+    replicas: 2
+    env:
+      # Kubernetes sets HOSTNAME to the pod name, and Next's standalone server listens on it
+      HOSTNAME: "0.0.0.0"
+      ENVIRONMENT: production # the web refuses to start without real secrets and an https address
+    resources: { requests: { cpu: 100m, memory: 192Mi }, limits: { memory: 384Mi } }
+    autoscaling: { enabled: true, minReplicas: 2, maxReplicas: 8, targetCPU: 70 }
+    pdb: { minAvailable: 1 }
+    probes: { liveness: /api/healthz, readiness: /api/healthz }
+    ingressFrom: [gateway]
+    egressTo: [api, core, identity, otel]
+  # fori-apply: ads, the apply flow, bookings and the applicant portal on their own short host
+  # (QR posters and SMS links); no sign-in, SSR without client JavaScript (ADR 0013).
+  apply:
+    enabled: true
+    port: 3000
+    host: kar.resana.ai
+    path: /
+    replicas: 3
+    env:
+      APP_URL: https://kar.resana.ai # gitops sets the environment's apply host
+      # Kubernetes sets HOSTNAME to the pod name, and Next's standalone server listens on it
+      HOSTNAME: "0.0.0.0"
+      ENVIRONMENT: production # the web refuses to start without real secrets and an https address
+    resources: { requests: { cpu: 150m, memory: 192Mi }, limits: { memory: 384Mi } }
+    autoscaling: { enabled: true, minReplicas: 3, maxReplicas: 16, targetCPU: 65 }
+    pdb: { minAvailable: 2 }
+    probes: { liveness: /api/healthz, readiness: /api/healthz }
+    ingressFrom: [gateway]
+    egressTo: [api, otel]
+  api:
+    enabled: true
+    port: 8000
+    path: /api
+    rewritePrefix: / # FastAPI runs with root_path=/api
+    args: ["fori_api"]
+    replicas: 3
+    resources: { requests: { cpu: 250m, memory: 256Mi }, limits: { memory: 512Mi } }
+    autoscaling: { enabled: true, minReplicas: 3, maxReplicas: 20, targetCPU: 65 }
+    pdb: { minAvailable: 2 }
+    probes: { liveness: /livez, readiness: /readyz, startup: /livez }
+    metrics: true
+    ingressFrom: [gateway, manager, apply, bot, monitoring]
+    egressTo: [postgres, valkey, kafka, core, identity, otel]
+  # The transactional outbox → Kafka as CloudEvents (fori.*); replicas claim rows with SKIP LOCKED.
+  relay:
+    enabled: true
+    image: api
+    args: ["fori_api.events.relay"]
+    replicas: 1
+    resources: { requests: { cpu: 50m, memory: 160Mi }, limits: { memory: 320Mi } }
+    terminationGracePeriodSeconds: 30
+    ingressFrom: []
+    egressTo: [postgres, kafka, otel]
+  # Core and partner events (core.*), idempotent through the inbox table; KEDA follows the lag.
+  consumer:
+    enabled: true
+    image: api
+    args: ["fori_api.events.consumer"]
+    replicas: 1
+    resources: { requests: { cpu: 100m, memory: 192Mi }, limits: { memory: 384Mi } }
+    keda:
+      {
+        enabled: true,
+        minReplicas: 1,
+        maxReplicas: 4,
+        topic: core.message,
+        consumerGroup: fori-api,
+        lagThreshold: "100",
+      }
+    terminationGracePeriodSeconds: 30
+    ingressFrom: []
+    egressTo: [postgres, kafka, core, identity, otel]
+  # fori-scheduler: holds, 24-hour checks, reminders, the waitlist, no-shows and rolling slot
+  # generation as Postgres-backed loops (ADR 0011); safe with several replicas (SKIP LOCKED and
+  # advisory locks). /livez, /readyz and /metrics on 8000.
+  scheduler:
+    enabled: true
+    port: 8000
+    args: ["fori_scheduler"]
+    replicas: 2
+    resources: { requests: { cpu: 100m, memory: 192Mi }, limits: { memory: 384Mi } }
+    keda:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 6
+      cpu: 70
+      cron: [{ start: "0 8 * * *", end: "0 23 * * *", replicas: 3 }] # interviews and the 21:00 ad peak
+    pdb: { minAvailable: 1 }
+    probes: { liveness: /livez, readiness: /readyz }
+    metrics: true
+    terminationGracePeriodSeconds: 60
+    ingressFrom: [monitoring]
+    egressTo: [postgres, core, identity, otel]
+  # fori-bot: Core posts the Bale and Telegram updates to /bot/hooks/messenger, signed; the bot calls
+  # only the public API with its service token (ADR 0015). Secret: FORI_BOT_CLIENT_SECRET.
+  # FORI_BOT_BALE_TOKEN, FORI_BOT_TELEGRAM_TOKEN and FORI_BOT_WEBHOOK_SECRET belong to the older
+  # direct webhook (/bot/webhooks/{bale,telegram}) and can stay empty.
+  bot:
+    enabled: true
+    port: 8000
+    path: /bot
+    rewritePrefix: /
+    args: ["fori_bot"]
+    replicas: 2
+    env:
+      FORI_BOT_CLIENT_ID: fori-bot
+      FORI_BOT_APPLY_URL: https://kar.resana.ai
+      FORI_BOT_REDIS_URL: redis://valkey.valkey.svc:6379/2
+    resources: { requests: { cpu: 50m, memory: 128Mi }, limits: { memory: 256Mi } }
+    autoscaling: { enabled: true, minReplicas: 2, maxReplicas: 6, targetCPU: 70 }
+    pdb: { minAvailable: 1 }
+    probes: { liveness: /livez, readiness: /readyz }
+    metrics: true
+    ingressFrom: [gateway, monitoring]
+    egressTo: [api, valkey, identity, otel, messengers]
+
+# One CronJob per row of the "background jobs" table of the product doc (python -m <module>);
+# every job is idempotent (a rerun after a crash changes nothing twice).
+cronJobs:
+  - { name: deadlines, schedule: "30 0 * * *", args: ["fori_api.jobs.deadlines"] }
+  - { name: retention, schedule: "0 4 * * *", args: ["fori_api.jobs.retention"] }
+  - { name: digest, schedule: "30 7 * * *", args: ["fori_api.jobs.digest"] }
+  - { name: start-day, schedule: "0 12 * * *", args: ["fori_api.jobs.start_day"] }
+  - { name: offers, schedule: "*/5 * * * *", args: ["fori_api.jobs.offers"] }
+  - { name: transcripts, schedule: "*/10 * * * *", args: ["fori_api.jobs.transcripts"] }
+  - { name: documents, schedule: "7 * * * *", args: ["fori_api.jobs.documents"] }
+  - { name: outcomes, schedule: "17 * * * *", args: ["fori_api.jobs.outcomes"] }
+  - { name: publication-health, schedule: "27 * * * *", args: ["fori_api.jobs.publication_health"] }
+  - { name: metering, schedule: "37 * * * *", args: ["fori_api.jobs.metering"] }
+  - { name: sla, schedule: "47 8-18 * * 6,0,1,2,3", args: ["fori_api.jobs.sla"] }
+  - { name: fairness, schedule: "0 6 * * 6", args: ["fori_api.jobs.fairness"] }
+  - { name: weekly, schedule: "0 8 * * 6", args: ["fori_api.jobs.weekly"] }
+  - { name: pool, schedule: "0 10 1 * *", args: ["fori_api.jobs.pool"] }
+
+migrations:
+  enabled: true
+  component: api
+  args: ["fori_api.migrate", "upgrade", "head"]
+
+jobResources: { requests: { cpu: 100m, memory: 256Mi }, limits: { memory: 512Mi } }
+
+smokeTest:
+  component: api
+
+# Non-secret settings shared by every component (values may use templates).
+config:
+  FORI_ENV: '{{ .Values.environment | replace "production" "prod" }}'
+  FORI_ROOT_PATH: /api
+  FORI_PUBLIC_URL: "https://{{ .Values.host }}"
+  FORI_APPLY_URL: "https://{{ .Values.components.apply.host }}"
+  FORI_REDIS_URL: redis://valkey.valkey.svc:6379/0
+  FORI_KAFKA_BOOTSTRAP: "{{ .Values.kafka.bootstrap }}"
+  FORI_OIDC_ISSUER: https://id.resana.ai/realms/resana
+  FORI_OIDC_JWKS_URL: https://id.resana.ai/realms/resana/protocol/openid-connect/certs
+  FORI_PLATFORM_API_URL: http://platform-api.core.svc:8000/platform/v1
+  FORI_PLATFORM_TOKEN_URL: https://id.resana.ai/realms/resana/protocol/openid-connect/token
+  FORI_OTEL_ENDPOINT: http://otel-collector.observability.svc:4318
+  FORI_MCP_ALLOWED_HOSTS: '["{{ .Values.host }}","{{ .Release.Name }}-api.{{ .Release.Namespace }}.svc:8000"]'
+  API_INTERNAL_URL: "http://{{ .Release.Name }}-api:8000"
+  APP_URL: "https://{{ .Values.host }}"
+  OIDC_ISSUER: https://id.resana.ai/realms/resana
+  # Core as browsers reach it; the pages' own assistant opens there
+  RESANA_CORE_PUBLIC_URL: https://core.resana.ai
+  RESANA_COPILOT_URL: "{{ .Values.config.RESANA_CORE_PUBLIC_URL }}/copilot"
+  RESANA_CORE_URL: http://platform-api.core.svc:8000 # Core as the web servers reach it
+  OIDC_CLIENT_ID: fori
+  OIDC_SCOPES: >-
+    openid profile fori.profile:read fori.branches:read fori.branches:write fori.requisitions:read
+    fori.requisitions:write fori.openings:read fori.publications:write fori.slots:read
+    fori.slots:write fori.applications:read fori.applications:write fori.decisions:write
+    fori.offers:write fori.hires:read fori.reports:read fori.exports:read fori.settings:read
+    fori.settings:write core.ai:use core.agents:write
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector.observability.svc:4318
+  FORI_BOT_API_URL: "http://{{ .Release.Name }}-api:8000"
+  FORI_BOT_TOKEN_URL: https://id.resana.ai/realms/resana/protocol/openid-connect/token
+  # Resana Core: signs the messenger updates it posts to the bot and carries the replies
+  FORI_BOT_CORE_URL: http://platform-api.core.svc:8000
+  FORI_BOT_CORE_ISSUER: https://id.resana.ai/realms/resana
+  FORI_BOT_CORE_JWKS_URL: https://id.resana.ai/realms/resana/protocol/openid-connect/certs
+
+# Vault KV path read by External Secrets: FORI_SECRET_KEY, FORI_PLATFORM_CLIENT_SECRET,
+# OIDC_CLIENT_SECRET, SESSION_SECRET, FORI_BOT_CLIENT_SECRET, FORI_BOT_BALE_TOKEN,
+# FORI_BOT_TELEGRAM_TOKEN, FORI_BOT_WEBHOOK_SECRET, pg_username, pg_password.
+secrets:
+  store: vault
+  storeKind: ClusterSecretStore
+  path: products/fori
+  refreshInterval: 1h
+  databaseUrlKey: FORI_DATABASE_URL
+
+postgres:
+  enabled: true
+  instances: 3
+  storage: 50Gi
+  database: fori
+  owner: fori
+  poolerInstances: 2
+  parameters: { max_connections: "200", shared_buffers: "1GB" }
+  backups: { enabled: true, objectStore: fori-backups }
+
+networkPolicy:
+  enabled: true
+  monitoringNamespace: monitoring
+  # Named egress targets that components list in egressTo (components and "postgres" are built in).
+  targets:
+    kafka:
+      to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kafka } } }]
+      ports: [{ port: 9092, protocol: TCP }]
+    core:
+      to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: core } } }]
+      ports: [{ port: 8000, protocol: TCP }]
+    identity:
+      to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: identity } } }]
+      ports: [{ port: 8080, protocol: TCP }, { port: 443, protocol: TCP }]
+    valkey:
+      to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: valkey } } }]
+      ports: [{ port: 6379, protocol: TCP }]
+    otel:
+      to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: observability } } }]
+      ports: [{ port: 4317, protocol: TCP }, { port: 4318, protocol: TCP }]
+    # Bale (tapi.bale.ai) and Telegram (api.telegram.org) Bot APIs for fori-bot only; gitops narrows
+    # the CIDRs per environment.
+    messengers:
+      to: [{ ipBlock: { cidr: 0.0.0.0/0, except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16] } }]
+      ports: [{ port: 443, protocol: TCP }]
+  jobEgressTo: [postgres, kafka, core, identity, otel, api]
+
+# Production canary for the API and both web apps (gitops turns this on per environment).
+rollouts:
+  enabled: false
+  components: [api, manager, apply]
+  prometheus: http://prometheus.monitoring.svc:9090
+
+# SLOs of the product doc, as code (Sloth). {{ .service }} is the component's service name.
+slos:
+  - component: api
+    name: availability
+    objective: 99.9
+    description: Fori API answers without server errors
+    alert: ForiApiAvailability
+    runbook: api-availability
+    errorQuery: 'sum(rate(http_server_request_duration_seconds_count{service="{{ .service }}",http_response_status_code=~"5.."}[{{ "{{" }}.window{{ "}}" }}]))'
+    totalQuery: 'sum(rate(http_server_request_duration_seconds_count{service="{{ .service }}"}[{{ "{{" }}.window{{ "}}" }}]))'
+  - component: api
+    name: latency
+    objective: 99
+    description: 99% of Fori API requests finish within 500 ms
+    alert: ForiApiLatency
+    runbook: api-latency
+    errorQuery: 'sum(rate(http_server_request_duration_seconds_count{service="{{ .service }}"}[{{ "{{" }}.window{{ "}}" }}])) - sum(rate(http_server_request_duration_seconds_bucket{service="{{ .service }}",le="0.5"}[{{ "{{" }}.window{{ "}}" }}]))'
+    totalQuery: 'sum(rate(http_server_request_duration_seconds_count{service="{{ .service }}"}[{{ "{{" }}.window{{ "}}" }}]))'
+  - component: api
+    name: booking-latency
+    objective: 99
+    description: 99% of booking requests (hold and confirm) finish within 250 ms, even at the 21:00 ad peak
+    alert: ForiBookingLatency
+    runbook: booking-latency
+    errorQuery: 'sum(rate(http_server_request_duration_seconds_count{service="{{ .service }}",http_route="/v1/public/applications/{token}/bookings"}[{{ "{{" }}.window{{ "}}" }}])) - sum(rate(http_server_request_duration_seconds_bucket{service="{{ .service }}",http_route="/v1/public/applications/{token}/bookings",le="0.25"}[{{ "{{" }}.window{{ "}}" }}]))'
+    totalQuery: 'sum(rate(http_server_request_duration_seconds_count{service="{{ .service }}",http_route="/v1/public/applications/{token}/bookings"}[{{ "{{" }}.window{{ "}}" }}]))'
+  - component: scheduler
+    name: loops
+    objective: 99.5
+    description: Scheduler loop runs (holds, reminders, waitlist, no-shows, slots) succeed
+    alert: ForiSchedulerLoops
+    runbook: scheduler-loops
+    errorQuery: 'sum(rate(fori_scheduler_runs_total{outcome="error"}[{{ "{{" }}.window{{ "}}" }}]))'
+    totalQuery: 'sum(rate(fori_scheduler_runs_total[{{ "{{" }}.window{{ "}}" }}]))'
+  - component: bot
+    name: updates
+    objective: 99.5
+    description: Bale and Telegram updates are answered without an error
+    alert: ForiBotUpdates
+    runbook: bot-updates
+    errorQuery: 'sum(rate(fori_bot_updates_total{outcome="error"}[{{ "{{" }}.window{{ "}}" }}]))'
+    totalQuery: 'sum(rate(fori_bot_updates_total[{{ "{{" }}.window{{ "}}" }}]))'

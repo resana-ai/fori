@@ -1,0 +1,196 @@
+# External Resana Core v2. Use independent managed data stores and runtime secrets.
+name: resana-fori
+
+x-python: &backend
+  restart: unless-stopped
+  depends_on:
+    fori-migrate: { condition: service_completed_successfully }
+  environment:
+    FORI_ENV: prod
+    FORI_ROOT_PATH: ""
+    FORI_PUBLIC_URL: ${FORI_APPLY_URL:?required}
+    FORI_MANAGER_URL: ${FORI_WEB_URL:?required}
+    FORI_APPLY_URL: ${FORI_APPLY_URL:?required}
+    FORI_DATABASE_URL: ${FORI_DATABASE_URL:?required}
+    FORI_OIDC_ISSUER: ${CORE_PUBLIC_URL:?required}
+    FORI_OIDC_JWKS_URL: ${CORE_INTERNAL_URL:?required}/.well-known/jwks.json
+    FORI_PLATFORM_API_URL: ${CORE_INTERNAL_URL:?required}/platform/v1
+    FORI_PLATFORM_TOKEN_URL: ${CORE_INTERNAL_URL:?required}/oauth/token
+    FORI_REDIS_URL: ${FORI_REDIS_URL:?required}
+    FORI_KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:?required}
+    FORI_PLATFORM_CLIENT_SECRET: ${CORE_CLIENT_SECRET_FORI_API:?required}
+    FORI_SECRET_KEY: ${FORI_SECRET_KEY:?required}
+    FORI_MCP_RESOURCE_URL: ${FORI_API_URL:?required}/mcp
+    FORI_MCP_ALLOWED_HOSTS: ${FORI_MCP_ALLOWED_HOSTS:?required}
+    FORI_KADR_API_URL: # optional, absent in standalone deployments
+
+services:
+  fori-migrate:
+    networks: [products]
+    build:
+      context: .
+      dockerfile: deploy/docker/python.Dockerfile
+      args: { APP: api }
+    command: ["fori_api.migrate", "upgrade", "head"]
+    environment:
+      FORI_DATABASE_URL: ${FORI_DATABASE_URL:?required}
+
+  fori-api:
+    networks:
+      fori-private: { aliases: [api] }
+      products: { aliases: [fori-api] }
+    <<: *backend
+    build:
+      context: .
+      dockerfile: deploy/docker/python.Dockerfile
+      args: { APP: api }
+    command: ["fori_api"]
+    expose: ["8000"]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/readyz', timeout=3)",
+        ]
+      start_period: 20s
+      interval: 10s
+      timeout: 4s
+      retries: 10
+
+  fori-relay:
+    networks: [fori-private, products]
+    <<: *backend
+    build:
+      context: .
+      dockerfile: deploy/docker/python.Dockerfile
+      args: { APP: api }
+    command: ["fori_api.events.relay"]
+
+  fori-consumer:
+    networks: [fori-private, products]
+    <<: *backend
+    build:
+      context: .
+      dockerfile: deploy/docker/python.Dockerfile
+      args: { APP: api }
+    command: ["fori_api.events.consumer"]
+
+  fori-scheduler:
+    networks: [fori-private, products]
+    <<: *backend
+    build:
+      context: .
+      dockerfile: deploy/docker/python.Dockerfile
+      args: { APP: scheduler }
+    command: ["fori_scheduler"]
+
+  # Chat applications. Core holds the bots and posts their updates to /hooks/messenger.
+  # An add-on: `--profile bot`, once Core has the hook address of deploy/resana/product.yaml.
+  fori-bot:
+    profiles: [bot]
+    networks:
+      fori-private: {}
+      products: { aliases: [fori-bot] }
+    build:
+      context: .
+      dockerfile: deploy/docker/python.Dockerfile
+      args: { APP: bot }
+    command: ["fori_bot"]
+    restart: unless-stopped
+    depends_on:
+      fori-api: { condition: service_healthy }
+    expose: ["8000"]
+    environment:
+      FORI_ENV: prod
+      FORI_BOT_API_URL: http://api:8000
+      FORI_BOT_CORE_URL: ${CORE_INTERNAL_URL:?required}
+      FORI_BOT_CORE_ISSUER: ${CORE_PUBLIC_URL:?required}
+      FORI_BOT_CORE_JWKS_URL: ${CORE_INTERNAL_URL:?required}/.well-known/jwks.json
+      FORI_BOT_TOKEN_URL: ${CORE_INTERNAL_URL:?required}/oauth/token
+      FORI_BOT_CLIENT_ID: fori-bot
+      # Empty until the profile is used, so the other services start without it; the bot refuses it.
+      FORI_BOT_CLIENT_SECRET: ${CORE_CLIENT_SECRET_FORI_BOT:-}
+      FORI_BOT_APPLY_URL: ${FORI_APPLY_URL:?required}
+      FORI_BOT_REDIS_URL: ${FORI_REDIS_URL:?required}
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/readyz', timeout=3)",
+        ]
+      start_period: 10s
+      interval: 10s
+      timeout: 4s
+      retries: 10
+
+  manager:
+    networks:
+      fori-private: {}
+      products: { aliases: [fori-manager] }
+    build:
+      context: .
+      dockerfile: deploy/docker/next.Dockerfile
+      args:
+        APP: manager
+        RESANA_DISCOVERY_URL: ${CORE_PUBLIC_URL:?required}/discover
+        KADR_WEB_URL: ${KADR_WEB_URL:-}
+        NIROO_PUBLIC_URL: ${NIROO_PUBLIC_URL:-}
+    restart: unless-stopped
+    depends_on:
+      fori-api: { condition: service_healthy }
+    expose: ["3000"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    environment:
+      API_INTERNAL_URL: http://api:8000
+      APP_URL: ${FORI_WEB_URL:?required}
+      SESSION_SECRET: ${FORI_SESSION_SECRET:?required}
+      OIDC_ISSUER: ${CORE_INTERNAL_URL:?required}
+      OIDC_PUBLIC_ISSUER: ${CORE_PUBLIC_URL:?required}
+      OIDC_CLIENT_ID: fori
+      OIDC_SCOPES: >-
+        openid profile fori.profile:read fori.branches:read fori.branches:write
+        fori.requisitions:read fori.requisitions:write fori.openings:read fori.publications:write
+        fori.slots:read fori.slots:write fori.applications:read fori.applications:write
+        fori.decisions:write fori.offers:write fori.hires:read fori.referrals:write
+        fori.reports:read fori.exports:read fori.settings:read fori.settings:write
+        fori.webhooks:write core.ai:use core.agents:write
+      RESANA_HIRE_COPILOT_URL: ${CORE_PUBLIC_URL:?required}/copilot
+      RESANA_COPILOT_URL: ${CORE_PUBLIC_URL:?required}/copilot
+      RESANA_DISCOVERY_URL: ${CORE_PUBLIC_URL:?required}/discover
+      KADR_WEB_URL: ${KADR_WEB_URL:-}
+      NIROO_PUBLIC_URL: ${NIROO_PUBLIC_URL:-}
+
+  apply:
+    networks: [fori-private]
+    build:
+      context: .
+      dockerfile: deploy/docker/next.Dockerfile
+      args: { APP: apply }
+    restart: unless-stopped
+    depends_on:
+      fori-api: { condition: service_healthy }
+    expose: ["3000"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    environment:
+      API_INTERNAL_URL: http://api:8000
+      APP_URL: ${FORI_APPLY_URL:?required}
+
+# Short upstream names stay in this project. Only product-qualified API names are shared.
+networks:
+  fori-private: {}
+  # Coolify reads this name before expansion. Override networks.products.name in a second Compose file.
+  products:
+    external: true
+    name: resana-production

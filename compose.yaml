@@ -1,0 +1,205 @@
+# `make dev` — the whole product on a laptop: apps, data, Resana Core (vendored in platform/core:
+# "Sign in with Resana", the Platform API, messaging, files and the event bus) and an
+# observability stack. Docker Hub images come through ${MIRROR} (a Harbor proxy inside Iran).
+# Host ports default to 3000 (console), 3002 (apply), 8000 (API), 8080 (Core), 5432, 3001 (Grafana)
+# and 8025 (Mailpit); override WEB_PORT, APPLY_PORT, API_PORT, CORE_PORT, PG_PORT, GRAFANA_PORT and
+# MAILPIT_PORT to run several Resana products side by side (Fori's own range is 3200–3299/8200).
+name: fori
+
+include:
+  - path:
+      - platform/core/deploy/compose/core.yaml
+      - deploy/compose/core.override.yaml
+    env_file: deploy/compose/core.env
+
+x-python: &python
+  build:
+    context: .
+    dockerfile: deploy/docker/python.Dockerfile
+    args: { APP: api, MIRROR: "${MIRROR:-docker.io}" }
+    secrets: [ca]
+  image: fori/api:dev
+  env_file: [.env.dev]
+  depends_on:
+    migrate: { condition: service_completed_successfully }
+    valkey: { condition: service_healthy }
+    redpanda: { condition: service_healthy }
+
+services:
+  migrate:
+    build:
+      context: .
+      dockerfile: deploy/docker/python.Dockerfile
+      args: { APP: api, MIRROR: "${MIRROR:-docker.io}" }
+      secrets: [ca]
+    image: fori/api:dev
+    env_file: [.env.dev]
+    command: ["fori_api.migrate", "upgrade", "head"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *python
+    command: ["fori_api"]
+    environment: # CI's contract fuzzing switches the rate limits off (refused in staging and prod)
+      FORI_RATE_LIMITS: ${FORI_RATE_LIMITS:-true}
+    ports: ["${API_PORT:-8000}:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/readyz')"]
+      interval: 5s
+      retries: 30
+    develop:
+      watch:
+        - { action: rebuild, path: apps/api/src }
+        - { action: rebuild, path: packages/py-common/src }
+
+  relay: # the outbox → Kafka (CloudEvents)
+    <<: *python
+    command: ["fori_api.events.relay"]
+
+  consumer: # Core and partner events from Kafka
+    <<: *python
+    command: ["fori_api.events.consumer"]
+
+  scheduler: # holds, 24-hour checks, reminders, the waitlist, no-shows, rolling slot generation
+    <<: *python
+    build: # its own image: fori-scheduler depends on fori-api, so the API image has no fori_scheduler
+      context: .
+      dockerfile: deploy/docker/python.Dockerfile
+      args: { APP: scheduler, MIRROR: "${MIRROR:-docker.io}" }
+      secrets: [ca]
+    image: fori/scheduler:dev
+    command: ["fori_scheduler"]
+
+  bot: # Bale/Telegram webhook (make dev-bot); needs FORI_BOT_BALE_TOKEN in .env to talk to Bale
+    build:
+      context: .
+      dockerfile: deploy/docker/python.Dockerfile
+      args: { APP: bot, MIRROR: "${MIRROR:-docker.io}" }
+      secrets: [ca]
+    image: fori/bot:dev
+    command: ["fori_bot"]
+    profiles: [bot]
+    environment:
+      FORI_BOT_API_URL: http://api:8000
+      FORI_BOT_TOKEN_URL: http://core:8080/oauth/token
+      FORI_BOT_CORE_URL: http://core:8080
+      FORI_BOT_CORE_ISSUER: ${CORE_PUBLIC_URL:-http://localhost:8080}
+      FORI_BOT_CORE_JWKS_URL: http://core:8080/.well-known/jwks.json
+      FORI_BOT_CLIENT_ID: fori-bot
+      FORI_BOT_CLIENT_SECRET: fori-bot-dev-secret # Core's dev secret of the manifest's client
+      FORI_BOT_APPLY_URL: http://localhost:${APPLY_PORT:-3002}
+      FORI_BOT_REDIS_URL: redis://valkey:6379/1
+      FORI_BOT_WEBHOOK_SECRET: dev-only-webhook-secret
+      FORI_BOT_BALE_TOKEN: ${FORI_BOT_BALE_TOKEN:-}
+    ports: ["${BOT_PORT:-8090}:8000"]
+    depends_on:
+      api: { condition: service_healthy }
+
+  manager: # the branch and HQ console
+    build:
+      context: .
+      dockerfile: deploy/docker/next.Dockerfile
+      args: { APP: manager, MIRROR: "${MIRROR:-docker.io}" }
+      secrets: [ca]
+    image: fori/manager:dev
+    environment:
+      API_INTERNAL_URL: http://api:8000
+      APP_URL: http://localhost:${WEB_PORT:-3000}
+      OIDC_ISSUER: http://core:8080
+      OIDC_PUBLIC_ISSUER: http://localhost:${CORE_PORT:-8080}
+      OIDC_CLIENT_ID: fori
+      OIDC_SCOPES: >-
+        openid profile fori.profile:read fori.branches:read fori.branches:write
+        fori.requisitions:read fori.requisitions:write fori.openings:read fori.publications:write
+        fori.slots:read fori.slots:write fori.applications:read fori.applications:write
+        fori.decisions:write fori.offers:write fori.hires:read fori.referrals:write
+        fori.reports:read fori.exports:read fori.settings:read fori.settings:write
+        fori.webhooks:write core.ai:use core.agents:write
+      SESSION_SECRET: dev-only-session-secret-dev-only-session
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel:4318
+    ports: ["${WEB_PORT:-3000}:3000"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/healthz"]
+      interval: 5s
+      retries: 30
+    depends_on:
+      api: { condition: service_healthy }
+      core: { condition: service_healthy }
+
+  apply: # public ads, the apply flow, bookings and the applicant portal (no sign-in)
+    build:
+      context: .
+      dockerfile: deploy/docker/next.Dockerfile
+      args: { APP: apply, MIRROR: "${MIRROR:-docker.io}" }
+      secrets: [ca]
+    image: fori/apply:dev
+    environment:
+      API_INTERNAL_URL: http://api:8000
+      APP_URL: http://localhost:${APPLY_PORT:-3002}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel:4318
+    ports: ["${APPLY_PORT:-3002}:3000"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/healthz"]
+      interval: 5s
+      retries: 30
+    depends_on:
+      api: { condition: service_healthy }
+
+  postgres:
+    image: ${MIRROR:-docker.io}/library/postgres:18-alpine
+    environment: { POSTGRES_PASSWORD: postgres }
+    # over TCP: during first start the init scripts (Fori's and Core's databases) run on a server
+    # that only listens on the socket, and the databases are not there yet
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U fori -d fori"], interval: 3s, retries: 30 }
+    ports: ["${PG_PORT:-5432}:5432"]
+    volumes:
+      - pg:/var/lib/postgresql
+      - ./deploy/compose/postgres-init.sql:/docker-entrypoint-initdb.d/10-fori.sql:ro
+      - ./platform/core/deploy/docker/postgres-init-core.sql:/docker-entrypoint-initdb.d/20-core.sql:ro
+
+  valkey:
+    image: ${MIRROR:-docker.io}/valkey/valkey:9-alpine
+    healthcheck: { test: ["CMD", "valkey-cli", "ping"], interval: 3s, retries: 30 }
+
+  redpanda:
+    image: ${MIRROR:-docker.io}/redpandadata/redpanda:v26.2.2
+    command:
+      - redpanda
+      - start
+      - --mode=dev-container
+      - --smp=1
+      - --overprovisioned
+      - --kafka-addr=internal://0.0.0.0:9092
+      - --advertise-kafka-addr=internal://redpanda:9092
+    healthcheck: { test: ["CMD", "rpk", "cluster", "health", "--exit-when-healthy"], interval: 5s, retries: 30 }
+
+  minio: # Core's file store (S3)
+    image: ${MIRROR:-docker.io}/pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    command: ["server", "/data"]
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+      # server-side encryption, as Core asks of its store; a dev-only key, as in Core's compose
+      MINIO_KMS_SECRET_KEY: ${MINIO_KMS_SECRET_KEY:-core-dev-key:cmVzYW5hLWNvcmUtZGV2LWttcy1rZXktMzItYnl0ZXM=}
+    volumes: [minio:/data]
+    healthcheck: { test: ["CMD", "mc", "ready", "local"], interval: 5s, retries: 30 }
+
+  otel: # Grafana + Prometheus + Loki + Tempo in one container
+    image: ${MIRROR:-docker.io}/grafana/otel-lgtm:0.37.0
+    ports: ["${GRAFANA_PORT:-3001}:3000"]
+    # The image's own probe, with time to start: its servers can need over a minute on a busy
+    # laptop or runner, and without a start period `up --wait` fails on a slow start.
+    healthcheck: { start_period: 5m, start_interval: 5s }
+
+  mailpit:
+    image: ${MIRROR:-docker.io}/axllent/mailpit:v1.31
+    ports: ["${MAILPIT_PORT:-8025}:8025"]
+
+volumes:
+  pg: {}
+  minio: {}
+
+secrets:
+  ca: # the CA of a TLS-intercepting proxy for image builds (BUILD_CA_FILE); empty by default
+    file: ${BUILD_CA_FILE:-./deploy/docker/no-ca.pem}

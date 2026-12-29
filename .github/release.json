@@ -1,0 +1,6 @@
+{
+  "chart": "fori",
+  "images": ["api", "scheduler", "bot", "manager", "apply"],
+  "openapi": "apps/api/openapi.json",
+  "use_repository_name": true
+}

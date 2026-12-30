@@ -17,15 +17,29 @@ test("HQ drafts a requisition, sees the API's refusal, then opens, pauses, resum
   const title = `انباردار ${fictionalName()}`;
   await signIn(page, "hq", "/requisitions/new");
   const form = page.getByRole("form", { name: fa.requisitions.form.title });
+  await expect(form).not.toHaveAttribute("inert", "");
   await form.locator("input[name=title]").fill(title);
-  await form.locator("input[name=pay_min]").fill("ده میلیون"); // not a number: the API says no
+  const minimum = form.locator("input[name=pay_min]");
+  await minimum.fill("ده میلیون");
   await form.getByRole("button", { name: fa.requisitions.form.submit }).click();
+  await expect(minimum).toBeFocused();
+  await expect(minimum).toHaveAccessibleDescription(fa.requisitions.form.payNumber);
+  await expect(minimum).toHaveValue("ده میلیون");
+  await minimum.fill("۱۵٬۰۰۰٬۰۰۰"); // Persian digits, in Toman
+  // The API requires at least one branch. The failed request keeps the corrected amount.
+  await form.getByRole("button", { name: fa.requisitions.form.submit }).click();
+  await expect(minimum).not.toHaveAttribute("aria-invalid", "true");
   await expect(form.getByRole("alert")).toBeVisible();
-  await form.locator("input[name=pay_min]").fill("۱۵٬۰۰۰٬۰۰۰"); // Persian digits, in Toman
+  await expect(minimum).toHaveValue("۱۵٬۰۰۰٬۰۰۰");
+  await expect(form.locator("input[name=title]")).toHaveValue(title);
   await form.locator("input[name=pay_max]").fill("18000000");
   await form.locator("input[name=shift_1_name]").fill("عصر");
-  await form.locator("input[name=shift_1_start]").fill("15:00");
-  await form.locator("input[name=shift_1_end]").fill("23:00");
+  for (const [part, hour] of Object.entries({ start: "15", end: "23" })) {
+    const time = form.locator(`[data-slot=field]:has(input[name=shift_1_${part}])`);
+    await time.getByTitle("ساعت").selectOption(hour);
+    await time.getByRole("combobox", { name: "دقیقه" }).selectOption("00");
+    await expect(time.locator("input")).toHaveValue(`${hour}:00`);
+  }
   await form.locator("input[name=min_shifts]").fill("۳");
   // each branch row: its checkbox (labelled with the branch's name) and its headcount
   const branches = form.locator("div:has(> input[name^='headcount_'])");
@@ -87,12 +101,16 @@ test("a recruiter rejects only with a reason, writes a note, undoes, offers, and
   await expect(page.getByText(person.name).first()).toBeVisible();
 
   const notes = page.getByRole("form", { name: fa.applications.addNote });
+  await expect(notes).not.toHaveAttribute("inert", "");
   await notes.locator("textarea[name=body]").fill(" خوش‌برخورد و دقیق ");
+  await expect(notes.locator("textarea[name=body]")).toHaveValue(" خوش‌برخورد و دقیق ");
   await notes.getByRole("button", { name: fa.applications.save }).click();
   await toast(page, fa.applications.toast.noted).toBeVisible();
-  await expect(page.getByText("خوش‌برخورد و دقیق")).toBeVisible();
+  await expect(page.locator("#applicant-notes li").getByText("خوش‌برخورد و دقیق", { exact: true })).toBeVisible();
+  await expect(notes.locator("textarea[name=body]")).toHaveValue("");
 
   const decide = fa.applications.decide;
+  await page.locator("summary").filter({ hasText: decide.reject }).click();
   const reject = page.getByRole("form", { name: decide.reject });
   await reject.locator("select[name=reason_code]").selectOption("other");
   await expect(reject.locator("textarea[name=note]")).toHaveAttribute("required", ""); // «other» needs a note
@@ -103,21 +121,21 @@ test("a recruiter rejects only with a reason, writes a note, undoes, offers, and
   await page.getByRole("button", { name: fa.applications.undo }).first().click();
   await toast(page, fa.applications.toast.undone).toBeVisible();
 
-  await page.getByRole("button", { name: decide.offer }).click();
+  await page.getByRole("button", { name: decide.draftOffer, exact: true }).click();
   await toast(page, fa.applications.toast.decided.offer).toBeVisible();
 
   await page.goto("/offers");
   const send = page.getByRole("form", { name: fa.offers.readyTitle });
   const first = person.name.split(" ")[0] ?? person.name;
-  const ticks = send.getByRole("checkbox");
-  for (const box of await ticks.all()) {
-    const label = (await box.getAttribute("aria-label")) ?? "";
-    if (label.includes(first)) await box.check();
-    else await box.uncheck();
-  }
+  const lastFour = person.phone.slice(-4).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)] ?? d);
+  const draft = send.getByRole("listitem").filter({ hasText: "…" + lastFour });
+  await expect(draft.getByRole("figure")).toContainText(fa.offers.preview);
+  const reviewed = draft.getByRole("checkbox", { name: fa.offers.select.replace("{name}", first), exact: true });
+  await expect(send.getByRole("checkbox", { checked: true })).toHaveCount(0);
+  await reviewed.check();
   await expect(send.locator("input[name=expected_count]")).toHaveValue("1");
   await send.getByRole("button", { name: /ارسال ۱ پیشنهاد/ }).click();
-  await toast(page, "۱ پیشنهاد فرستاده شد").toBeVisible();
+  await toast(page, "۱ پیشنهاد در صف ارسال است").toBeVisible();
   const row = page.getByRole("row").filter({ hasText: first });
   await expect(row).toContainText(fa.status.sent);
   await row.getByRole("button", { name: fa.offers.withdraw }).click();
@@ -171,8 +189,10 @@ test("a review the applicant asked for is done from the task list, another waits
 
 test("filters live in the address, and a missing application is a 404", async ({ page }) => {
   await signIn(page, "owner", "/applications");
-  await page.getByRole("combobox").first().selectOption("booked");
+  const status = page.getByRole("combobox", { name: fa.applications.allStatuses, exact: true });
+  await status.selectOption("booked");
   await page.waitForURL(/status=booked/);
+  await expect(status).toHaveValue("booked");
   expect(new URL(page.url()).searchParams.get("cursor")).toBeNull();
   await page.goto("/applications/app_does_not_exist");
   await expect(page.getByText(fa.errors.notFoundTitle)).toBeVisible();

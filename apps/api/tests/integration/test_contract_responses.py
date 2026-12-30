@@ -141,6 +141,18 @@ async def test_every_read_endpoint_matches_its_documented_schema(
         await client.get(f"/v1/openings/{world['openings'][world['a']]}/publications")
     )
     guided = next(p for p in publications if p["channel"] == "guided_manual")
+    replacement = await h.ok(
+        await client.post(
+            "/v1/replacements",
+            json={
+                "opening_id": world["openings"][world["b"]],
+                "shift_key": "morning",
+                "start_date": (clock.now().date() + timedelta(days=7)).isoformat(),
+            },
+            headers=h.key(),
+        ),
+        201,
+    )
     ids = {
         "action_id": action.id,
         "applicant_id": detail["applicant_id"],
@@ -155,6 +167,7 @@ async def test_every_read_endpoint_matches_its_documented_schema(
         "publication_id": guided["id"],
         "referral_id": referral["id"],
         "region_id": world["region"],
+        "replacement_id": replacement["id"],
         "request_id": request["id"],
         "requisition_id": world["requisition_id"],
         "slot_id": slots[0]["id"],

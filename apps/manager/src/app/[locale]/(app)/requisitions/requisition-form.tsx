@@ -10,7 +10,7 @@ import { Briefcase, Building2, Clock3, FolderOpen, HandCoins } from "lucide-reac
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Refine } from "@/components/refine";
-import { ActionForm, SubmitButton } from "@/components/action-form";
+import { ActionForm, SubmitButton, useFieldError } from "@/components/action-form";
 import { TimeField } from "@/components/date-time";
 import { PayNote } from "@/components/pay-note";
 import { RecordPicker } from "@/components/record-picker";
@@ -29,6 +29,23 @@ const DOCS = [
 const DEFAULT_ON = new Set(["resana", "own_channel", "board:divar", "qr"]);
 
 type ChannelChoice = { channel: string; name: string; mode: string };
+
+function PayField({ name }: { name: "pay_min" | "pay_max" }) {
+  const t = useTranslations("requisitions.form");
+  const required = name === "pay_min";
+  const error = useFieldError(name);
+  return (
+    <Field
+      label={t(required ? "payMin" : "payMax")}
+      hint={t("toman")}
+      error={error}
+      required={required}
+      optional={!required}
+    >
+      <Input name={name} inputMode="numeric" required={required} ltr />
+    </Field>
+  );
+}
 
 /** One requisition for many branches: role, transparent pay, shifts, shares and channels. */
 export function RequisitionForm({
@@ -102,12 +119,8 @@ export function RequisitionForm({
           <CardTitle icon={<HandCoins aria-hidden />}>{t("pay")}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-4">
-          <Field label={t("payMin")} hint={t("toman")} required>
-            <Input name="pay_min" inputMode="numeric" required ltr />
-          </Field>
-          <Field label={t("payMax")} hint={t("toman")} optional>
-            <Input name="pay_max" inputMode="numeric" ltr />
-          </Field>
+          <PayField name="pay_min" />
+          <PayField name="pay_max" />
           <Field label={t("period")}>
             <NativeSelect name="pay_period" defaultValue="monthly">
               {["monthly", "daily", "hourly"].map((v) => (

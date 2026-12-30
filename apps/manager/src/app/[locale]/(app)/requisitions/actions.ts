@@ -32,7 +32,16 @@ export async function createRequisition(form: FormData): Promise<ActionResult<{ 
     .map((branch_id) => ({ branch_id, headcount: int(form, `headcount_${branch_id}`) ?? 1 }))
     .filter((a) => a.headcount > 0);
   const coverage = int(form, "min_shifts");
+  const min = rials(form, "pay_min");
   const max = rials(form, "pay_max");
+  const invalidMax = max === undefined && text(form, "pay_max") !== undefined;
+  if (min === undefined || invalidMax) {
+    const formText = await getTranslations("requisitions.form");
+    const fields: Record<string, string> = {};
+    if (min === undefined) fields.pay_min = formText("payNumber");
+    if (invalidMax) fields.pay_max = formText("payNumber");
+    return { ok: false, error: { status: 422, title: formText("checkPay"), fields } };
+  }
   const result = await (
     await api()
   ).POST("/v1/requisitions", {
@@ -42,7 +51,7 @@ export async function createRequisition(form: FormData): Promise<ActionResult<{ 
       description: text(form, "description") ?? "",
       employment_type: (text(form, "employment_type") ?? "part_time") as Employment,
       pay: {
-        min: rials(form, "pay_min") ?? 0,
+        min,
         max: max ?? null,
         period: (text(form, "pay_period") ?? "monthly") as Period,
         insurance: flag(form, "insurance"),

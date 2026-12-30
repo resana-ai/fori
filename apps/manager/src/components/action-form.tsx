@@ -79,6 +79,7 @@ export function ActionForm<T>({
   const [key, setKey] = useState(() => crypto.randomUUID());
   const ready = useSyncExternalStore(subscribeToMount, mounted, serverRender);
   const ref = useRef<HTMLFormElement>(null);
+  const submittedFocus = useRef<Element | null>(null);
   const [state, dispatch, pending] = useActionState(async (_: ActionResult<T> | null, form: FormData) => {
     const result = await action(form);
     report(result, success);
@@ -91,6 +92,11 @@ export function ActionForm<T>({
   }, null);
   const [, startTransition] = useTransition();
   const fields = state && !state.ok ? state.error.fields : undefined;
+  useEffect(() => {
+    if (fields && (document.activeElement === submittedFocus.current || document.activeElement === document.body)) {
+      ref.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+    }
+  }, [fields]);
   return (
     <form
       ref={ref}
@@ -105,6 +111,7 @@ export function ActionForm<T>({
       // button's name and value are part of the data, as with a native submit.
       onSubmit={(event) => {
         event.preventDefault();
+        submittedFocus.current = document.activeElement;
         const submitter = (event.nativeEvent as SubmitEvent).submitter;
         const data = new FormData(event.currentTarget, submitter);
         startTransition(() => dispatch(data));

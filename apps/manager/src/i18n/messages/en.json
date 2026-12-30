@@ -371,6 +371,8 @@
       "pay": "Transparent pay",
       "payMin": "Minimum",
       "payMax": "Maximum",
+      "checkPay": "Check the pay amounts",
+      "payNumber": "Enter a whole amount in toman, such as 15,000,000.",
       "toman": "Toman",
       "period": "Period",
       "periods": {

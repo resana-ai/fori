@@ -22,12 +22,19 @@ const SCALES = [
   { size: 1_000, step: 1_000, fa: "هزار", en: "thousand" },
 ];
 
-export function readToman(text: string): number {
-  const digits = text
+/** Whole toman, optionally grouped in thousands. Keep malformed amounts distinct from zero. */
+export function parseToman(text: string): number | undefined {
+  const normalized = text
+    .trim()
     .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
-    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
-    .replace(/[^0-9]/g, "");
-  return digits ? Number(digits) : 0;
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+  if (!/^(?:\d+|\d{1,3}(?:[,٬\s]\d{3})+)$/.test(normalized)) return undefined;
+  const amount = Number(normalized.replace(/[,٬\s]/g, ""));
+  return Number.isSafeInteger(amount * 10) ? amount : undefined;
+}
+
+export function readToman(text: string): number {
+  return parseToman(text) ?? 0;
 }
 
 function parts(amount: number, locale: Locale) {

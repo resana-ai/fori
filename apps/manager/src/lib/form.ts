@@ -1,5 +1,7 @@
 /** Reading form fields the way people type them in Iran: Persian digits, separators, spaces. */
 
+import { parseToman } from "./toman";
+
 /** Text field: trimmed, empty → undefined. */
 export function text(form: FormData, name: string): string | undefined {
   const value = form.get(name);
@@ -32,7 +34,7 @@ export function int(form: FormData, name: string): number | undefined {
 
 /** Toman typed in a form → integer Rials for the API. */
 export function rials(form: FormData, name: string): number | undefined {
-  const toman = int(form, name);
+  const toman = parseToman(text(form, name) ?? "");
   return toman === undefined ? undefined : toman * 10;
 }
 

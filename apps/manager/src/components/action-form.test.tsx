@@ -6,7 +6,7 @@ import { renderToString } from "react-dom/server";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { ActionResult } from "@/lib/action-result";
 import { MESSAGES, renderUI } from "@/test/intl";
-import { ActionButton, ActionDetails, ActionForm, SubmitButton } from "./action-form";
+import { ActionButton, ActionDetails, ActionForm, SubmitButton, useFieldError } from "./action-form";
 
 /** An action that records the form the component hands over and answers as told. */
 function recorder<T>(answer: (form: FormData) => ActionResult<T>) {
@@ -71,6 +71,34 @@ describe("ActionForm and ActionButton", () => {
     await user.click(screen.getByRole("button", { name: "ارسال" }));
     await waitFor(() => expect(seen).toHaveLength(2));
     expect(seen[1]?.get("_idem")).not.toBe(seen[0]?.get("_idem")); // a new key after success
+  });
+
+  it("does not take focus back after someone leaves while validation is pending", async () => {
+    let finish!: (value: ActionResult) => void;
+    const result = new Promise<ActionResult>((resolve) => {
+      finish = resolve;
+    });
+    function Input() {
+      return <input aria-label="Amount" aria-invalid={!!useFieldError("amount")} />;
+    }
+    renderUI(
+      <>
+        <ActionForm action={() => result}>
+          <Input />
+          <SubmitButton>Save</SubmitButton>
+        </ActionForm>
+        <input aria-label="Other work" />
+      </>,
+      "en",
+    );
+    const user = userEvent.setup();
+    const other = screen.getByLabelText("Other work");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(other);
+    finish({ ok: false, error: { status: 422, title: "Check amount", fields: { amount: "Enter digits" } } });
+    await screen.findByText("Check amount");
+    expect(screen.getByLabelText("Amount")).toHaveAttribute("aria-invalid", "true");
+    expect(other).toHaveFocus();
   });
 
   it("keeps the key after a refusal, shows field problems in the form and others as a toast", async () => {

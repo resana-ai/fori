@@ -7,6 +7,9 @@ describe("toman amounts in a form", () => {
     expect(readToman("٢٥٠٠٠٠٠٠")).toBe(25_000_000);
     expect(readToman("25,000,000")).toBe(25_000_000);
     expect(readToman("")).toBe(0);
+    expect(readToman("1e6")).toBe(0);
+    expect(readToman("۱۵.۵")).toBe(0);
+    expect(readToman("۱۲٬۳۴")).toBe(0);
   });
 
   it("says the amount in words", () => {

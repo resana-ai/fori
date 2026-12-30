@@ -23,10 +23,10 @@ down: ## stop the stack and drop its volumes
 	docker compose down --volumes --remove-orphans
 
 seed-demo: ## sign the demo people up in Resana Core and load fictional Persian data through the API
-	uv run python scripts/seed_demo.py
+	uv run --locked --package fori-api python scripts/seed_demo.py
 
 token: ## print TOKEN= and ORG= for a seeded person (owner, hq, region, manager, lead): make token WHO=owner
-	@uv run python scripts/seed_demo.py --env $(or $(WHO),owner)
+	@uv run --locked --package fori-api python scripts/seed_demo.py --env $(or $(WHO),owner)
 
 lint: ## lint and type-check everything
 	uv run ruff check . && uv run ruff format --check . && uv run mypy apps packages scripts
@@ -48,7 +48,8 @@ test-integration: ## API tests against a real PostgreSQL 18
 	uv run pytest -m integration
 
 e2e: ## end-to-end and accessibility checks of both web apps against the compose stack with demo data
-	docker compose up --build --detach --wait && uv run python scripts/seed_demo.py
+	docker compose up --build --detach --wait
+	$(MAKE) seed-demo
 	pnpm --filter manager e2e --project=desktop-fa --project=mobile-fa --project=desktop-en
 	BASE_URL=http://localhost:3002 API_URL=http://localhost:8000 CORE_URL=http://localhost:8080 \
 	  MAILPIT_URL=http://localhost:8025 pnpm --filter apply e2e --project=desktop-fa --project=mobile-fa --project=desktop-en

@@ -69,10 +69,7 @@ export function RequisitionForm({
     >
       <Card>
         <CardHeader>
-          <CardTitle>
-            <Briefcase aria-hidden className="me-2 inline-block size-4 shrink-0 align-[-0.15em] text-muted" />
-            {t("role")}
-          </CardTitle>
+          <CardTitle icon={<Briefcase aria-hidden />}>{t("role")}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">
           <Field label={t("jobTitle")} required>
@@ -102,10 +99,7 @@ export function RequisitionForm({
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>
-            <HandCoins aria-hidden className="me-2 inline-block size-4 shrink-0 align-[-0.15em] text-muted" />
-            {t("pay")}
-          </CardTitle>
+          <CardTitle icon={<HandCoins aria-hidden />}>{t("pay")}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-4">
           <Field label={t("payMin")} hint={t("toman")} required>
@@ -134,10 +128,7 @@ export function RequisitionForm({
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>
-            <Clock3 aria-hidden className="me-2 inline-block size-4 shrink-0 align-[-0.15em] text-muted" />
-            {t("shifts")}
-          </CardTitle>
+          <CardTitle icon={<Clock3 aria-hidden />}>{t("shifts")}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           {[0, 1].map((i) => (
@@ -160,10 +151,7 @@ export function RequisitionForm({
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>
-            <Building2 aria-hidden className="me-2 inline-block size-4 shrink-0 align-[-0.15em] text-muted" />
-            {t("branches")}
-          </CardTitle>
+          <CardTitle icon={<Building2 aria-hidden />}>{t("branches")}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           {total > first.length ? (
@@ -199,10 +187,7 @@ export function RequisitionForm({
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>
-            <FolderOpen aria-hidden className="me-2 inline-block size-4 shrink-0 align-[-0.15em] text-muted" />
-            {t("documentsAndChannels")}
-          </CardTitle>
+          <CardTitle icon={<FolderOpen aria-hidden />}>{t("documentsAndChannels")}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">
           <fieldset className="flex flex-col gap-2">

@@ -109,13 +109,10 @@ async function Requisition({ id }: { id: string }) {
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>
-            <Briefcase aria-hidden className="me-2 inline-block size-4 shrink-0 align-[-0.15em] text-muted" />
-            {t("openings")}
-          </CardTitle>
+          <CardTitle icon={<Briefcase aria-hidden />}>{t("openings")}</CardTitle>
         </CardHeader>
         <CardContent>
-          <Table>
+          <Table aria-label={t("openings")}>
             <THead>
               <TR>
                 <TH>{t("branch")}</TH>
@@ -127,17 +124,19 @@ async function Requisition({ id }: { id: string }) {
             <TBody>
               {r.openings.map((o) => (
                 <TR key={o.id}>
-                  <TD className="font-medium">
+                  <TD mobileLabel={t("branch")} className="font-medium">
                     {o.branch_name} {o.suspended ? <Badge tone="danger">{t("suspended")}</Badge> : null}
                   </TD>
-                  <TD>
+                  <TD mobileLabel={t("filled")}>
                     {f.number(o.filled_count)} / {f.number(o.headcount)}
                   </TD>
-                  <TD>
+                  <TD mobileLabel={t("status")}>
                     <Status value={o.status} />
                   </TD>
-                  <TD className="num-latin" dir="ltr">
-                    /j/{o.slug}
+                  <TD mobileLabel={t("adPage")}>
+                    <bdi className="num-latin" dir="ltr">
+                      /j/{o.slug}
+                    </bdi>
                   </TD>
                 </TR>
               ))}
@@ -155,10 +154,7 @@ async function Requisition({ id }: { id: string }) {
       {posted.some((row) => row.publications.length > 0) ? (
         <Card>
           <CardHeader>
-            <CardTitle>
-              <Megaphone aria-hidden className="me-2 inline-block size-4 shrink-0 align-[-0.15em] text-muted" />
-              {t("boards.title")}
-            </CardTitle>
+            <CardTitle icon={<Megaphone aria-hidden />}>{t("boards.title")}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-5">
             {posted.map((row) => (

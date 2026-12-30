@@ -255,6 +255,7 @@ async def apply_to(
     coverage: int = 4,
     age: str = "adult",
     tracking_code: str | None = None,
+    pool_opt_in: bool = False,
 ) -> dict[str, Any]:
     phone = phone or DEFAULT_PHONE[0]
     session = await ok(
@@ -277,7 +278,7 @@ async def apply_to(
             {"question_id": "experience_same_role", "value": "under_1y"},
             {"question_id": "earliest_start", "value": "2026-11-05"},
         ],
-        "consent": {"notice_version": "fori-notice-1405-11", "pool_opt_in": False},
+        "consent": {"notice_version": "fori-notice-1405-11", "pool_opt_in": pool_opt_in},
     }
     if tracking_code:
         body["source"] = {"tracking_code": tracking_code}

@@ -5,8 +5,8 @@ An MCP client (the official SDK client, as Claude or an IDE uses it) registers i
 consent pages, and calls ``fori.*`` tools at Core's ``/mcp``. Core exchanges the person's token for
 one for Fori (RFC 8693: ``aud`` fori, ``act`` = Core and the agent) and calls Fori's ``/mcp``, which
 runs here on a real port Core reaches (the ``mcp.url`` of deploy/resana/product.yaml). An outward
-tool waits for a person in Core's approvals; once approved, Fori asks Core's policy before acting
-and acts exactly once.
+tool waits for Core approval. High-impact publication also needs two independent Fori reviews
+on the original revision before a single publication.
 """
 
 import asyncio
@@ -233,11 +233,29 @@ async def test_core_gateway_calls_fori_tools_and_an_approved_outward_call_runs_o
             )
             assert decided.status_code == 200, decided.text
 
-            # approved: Core calls Fori with an exchanged token; Fori's policy check lets the
-            # approved call through once and the requisition goes live
-            done = body(await agent.call_tool("fori.publish_opening", arguments))
+            held = body(await agent.call_tool("fori.publish_opening", arguments))
+            assert held["status"] == "pending_approval", held
+            path = "/v1/agent-actions/" + held["action_id"]
+
+            async def review(actor: str, count: int) -> httpx.Response:
+                as_user(actor)
+                return await client.post(
+                    path + "/approve", json={"expected_approvals": count}, headers=h.key()
+                )
+
+            # Core's grant does not count as a product review. The editor cannot vote.
+            assert (await review("usr_admin", 0)).status_code == 403
+            first = await h.ok(await review("usr_review1", 0))
+            assert first["status"] == "pending"
+            assert first["approvals_required"] == 2
+            assert first["approvals_received"] == 1
+            assert (await review("usr_review1", 1)).status_code == 409
+            unchanged = await h.ok(await client.get(f"/v1/requisitions/{draft['id']}"))
+            assert unchanged["status"] == "draft"
+            done = await h.ok(await review("usr_review2", 1))
             assert done["status"] == "executed", done
-            assert done["result"]["status"] == "open"
+            assert done["approvals_received"] == 2
+            assert (await review("usr_review2", 1)).status_code == 409
             published = await h.ok(await client.get(f"/v1/requisitions/{draft['id']}"))
             assert published["status"] == "open"
 

@@ -508,9 +508,14 @@ async def test_openings_channels_posters_and_the_guided_loop(
     )
     assert [o["opening_id"] for o in one["items"]] == [world["openings"][world["b"]]]
 
-    # job boards with an API appear once the organisation connects them in Core; none is here
+    # An unconnected board offers a manual posting pack, never an automated post.
     channels = await h.ok(await client.get("/v1/channels"))
-    assert not any(c["channel"].startswith("board:") for c in channels)
+    boards = {c["channel"]: c for c in channels if c["channel"].startswith("board:")}
+    assert "board:divar" in boards
+    for board in boards.values():
+        assert board["mode"] == "guided_manual"
+        assert board["available"] is True
+        assert board.get("connection_id") is None
     pubs = await h.ok(await client.get(f"/v1/openings/{opening_id}/publications"))
     guided = next(p for p in pubs if p["channel"] == "guided_manual")
     resana = next(p for p in pubs if p["channel"] == "resana")

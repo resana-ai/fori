@@ -1,7 +1,6 @@
 """Contract: every staff read endpoint answers with a body that matches its documented OpenAPI
 schema, on real data (the schema the web apps' types are generated from)."""
 
-import re
 from collections.abc import Callable
 from datetime import timedelta
 from typing import Any
@@ -17,7 +16,9 @@ from fori_api.db import tenant_session
 from fori_api.ids import new_id
 from fori_api.models.agents import AgentAction
 from fori_api.models.decisions import OfferBatch
-from fori_api.services import messaging
+from fori_api.schemas.work import KadrJob, KadrJobPage
+from fori_api.services import kadr, messaging
+from fori_api.settings import get_settings
 
 pytestmark = [pytest.mark.integration, pytest.mark.contract, pytest.mark.anyio]
 
@@ -56,6 +57,7 @@ async def test_every_read_endpoint_matches_its_documented_schema(
     as_user: Callable[..., Any],
     world: dict[str, Any],
     h: Any,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     person = await h.interviewed(client, as_user, world, "09120001234")
     as_user("usr_manager")
@@ -160,6 +162,17 @@ async def test_every_read_endpoint_matches_its_documented_schema(
         "year": "1405",
     }
 
+    # The interviewed applicant is now at offer stage. Keep this one eligible and opted in.
+    consenting = await h.apply_to(client, world, phone="09120001235", pool_opt_in=True)
+
+    async def job_page(platform: Any, org_id: str, **params: Any) -> KadrJobPage:
+        assert org_id == people.org("org_test")
+        return KadrJobPage(items=[KadrJob(id="job_one", title="Support", status="open")])
+
+    monkeypatch.setenv("FORI_KADR_API_URL", "https://kadr.invalid")
+    get_settings.cache_clear()
+    monkeypatch.setattr(kadr, "search_jobs", job_page)
+
     spec = app.openapi()
     checked: list[str] = []
     for path, operations in spec["paths"].items():
@@ -172,7 +185,10 @@ async def test_every_read_endpoint_matches_its_documented_schema(
             as_user("usr_ops", org=None, scopes=frozenset({"fori.ops:write"}))
         else:
             as_user("usr_admin")
-        url = re.sub(r"{(\w+)}", lambda m: ids[m.group(1)], path)
+        refs = ids
+        if path.endswith(("/kadr-jobs", "/kadr-job-search")):
+            refs = {**ids, "application_id": consenting["application_id"]}
+        url = path.format_map(refs)
         params = {"from": "2026-11-01"} if path in ("/v1/bookings",) else {}
         if path == "/v1/waitlist":
             params = {"branch_id": world["a"]}

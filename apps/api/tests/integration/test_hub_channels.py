@@ -93,7 +93,7 @@ async def test_the_companys_bot_posts_the_ad_and_marks_it_filled(
     closing = _hub(telegram, "telegram")[before:]
     assert len(closing) == 1
     assert closing[0]["arguments"] == {
-        "text": "✅ تکمیل شد — آگهی «صندوقدار» دیگر پذیرش ندارد.",
+        "text": "✅ تکمیل شد؛ آگهی «صندوقدار» دیگر درخواست نمی‌گیرد.",
         "reply_to": "501",
     }
     assert closing[0]["idempotency_key"] == f"pub:{own['id']}:closed"

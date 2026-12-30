@@ -136,7 +136,8 @@ async def test_problems_get_plain_answers(flow: Flow, world: dict[str, Any], h: 
     nothing = await chat.text("ساعت کاری؟")
     assert nothing.replies[0].text == texts.NO_APPLICATION
     unknown = await chat.text("/start no-such-opening")
-    assert unknown.outcome.startswith("problem_"), unknown.outcome
+    assert unknown.outcome == "unknown_link"
+    assert [reply.text for reply in unknown.replies] == [texts.UNKNOWN_LINK]
     await chat.text(f"/start {world['slug_a']}")
     await chat.contact(h.e164(h.PHONE), user_id=4301)
     await chat.tap("b:done")

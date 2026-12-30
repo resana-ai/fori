@@ -1,14 +1,24 @@
-<p align="center"><img src="apps/manager/public/reference/mark.svg" alt="Fori" width="80" height="80"></p>
+<p align="center"><img src="apps/manager/public/reference/mark.svg" alt="Fori" width="64" height="64"></p>
 
 <h1 align="center">Fori</h1>
 
-<p align="center"><strong>See which branch needs help before the next shift.</strong></p>
+<p align="center"><strong>See the next staffing gap before the shift starts</strong></p>
+
+Fori helps branch managers hire for the hours they actually need to cover. Track requests across locations, match interview slots to capacity and give reviewers the same record when they consider an offer or a trial day.
 
 <p align="center">
-<a href="docs/guide/en/features.md"><img src="docs/guide/badges/features.svg" alt="17 feature guides" height="28"></a>
-<a href="docs/guide/en/interfaces.md"><img src="docs/guide/badges/interfaces.svg" alt="238 API operations" height="28"></a>
-<a href="docs/guide/en/agents.md"><img src="docs/guide/badges/agents.svg" alt="3 guided workflows" height="28"></a>
-<a href="docs/guide/en/deployment.md"><img src="docs/guide/badges/kubernetes.svg" alt="7 Kubernetes workloads" height="28"></a>
+<a href="docs/guide/en/features.md"><img src="docs/guide/badges/features.svg" alt="17 Guides" height="28"></a>
+<a href="docs/guide/en/interfaces.md#http-operations"><img src="docs/guide/badges/interfaces.svg" alt="238 API" height="28"></a>
+<a href="docs/guide/en/agents.md#registered-workflows"><img src="docs/guide/badges/agents.svg" alt="3 Workflows" height="28"></a>
+<a href="docs/guide/en/interfaces.md#mcp-tools"><img src="docs/guide/badges/tools.svg" alt="108 MCP tools" height="28"></a>
+<a href="docs/guide/en/deployment.md#deploy-kubernetes"><img src="docs/guide/badges/kubernetes.svg" alt="7 Workloads" height="28"></a>
+</p>
+
+<p align="center">
+<a href="DEVELOPMENT.md"><img src="docs/guide/badges/python.svg" alt="Python" height="28"></a>
+<a href="docs/guide/en/interfaces.md"><img src="docs/guide/badges/fastapi.svg" alt="FastAPI" height="28"></a>
+<a href="docs/architecture/system.json"><img src="docs/guide/badges/postgres.svg" alt="PostgreSQL" height="28"></a>
+<a href="docs/guide/en/index.md"><img src="docs/guide/badges/web.svg" alt="Next.js" height="28"></a>
 </p>
 
 <p align="center">
@@ -24,15 +34,23 @@
 </a>
 </p>
 
-Frontline hiring for branches — openings, interview slots, one-tap applications and offers.
+**1** [Check interview capacity](docs/guide/en/features.md#topic-branch-capacity) · **2** [Create a requisition for several branches](docs/guide/en/features.md#topic-multi-branch-hiring) · **3** [Plan shift follow-up](docs/guide/en/features.md#topic-shift-follow-up)
 
-[View a static illustration](docs/images/journey.png) · [Open the animated workflow](docs/images/journey.gif)
+### Inside Fori
+
+See which branch needs help before the next shift. Frontline hiring for branches — openings, interview slots, one-tap applications and offers.
+
+[![Fori home in dark mode](docs/images/resana-dark.png)](docs/guide/en/index.md)
 
 ## Start with a real task
 
 ### Cover a weekend shift at two branches
 
 Two branches share a weekend shift. Enter the required headcount for each branch, compare booked interviews with open slots and record attendance before making an offer or referring someone to Kadr.
+
+![Fori workspace in English](docs/images/workspace.png)
+
+### Follow the workflow
 
 <p align="center"><img src="docs/guide/figures/guide-branch-capacity.svg" alt="Check interview capacity" width="624"></p>
 
@@ -42,14 +60,17 @@ Two branches share a weekend shift. Enter the required headcount for each branch
 | 2 | [Create a requisition for several branches](docs/guide/en/features.md#topic-multi-branch-hiring) | Add up the branch allocations and resolve any warnings before opening the role. |
 | 3 | [Plan shift follow-up](docs/guide/en/features.md#topic-shift-follow-up) | Check the counts for each shift. Use Copy counts only to leave contact details out. |
 
-![Fori workspace in English](docs/images/workspace.png)
-
 > [!TIP]
 > **The receiving team sees one record.** Check capacity before offering a slot. For a transfer to Kadr, verify consent and the receiving job. A first reviewer can leave the action pending. Only a separate eligible reviewer can complete the second decision.
 
 Two different eligible owners or administrators review high-impact assistant requests. The requester and tracked editors cannot vote on their own work. A refusal in Core is final. Inspect the pending action again after changing an offer.
 
 ## AI agents and human review
+
+<p>
+<a href="docs/guide/en/agents.md"><img src="docs/guide/badges/copilot.svg" alt="AI assistant" height="28"></a>
+<a href="docs/guide/en/agents.md#access-and-effects"><img src="docs/guide/badges/permissions.svg" alt="Permissions" height="28"></a>
+</p>
 
 Open Copilot in the relevant account. Try this request against a record you can inspect.
 
@@ -119,6 +140,10 @@ Use the [interface inventory](docs/guide/en/interfaces.md) to identify the opera
 
 ## Install with Docker
 
+<p>
+<a href="docs/guide/en/deployment.md#deploy-docker"><img src="docs/guide/badges/docker.svg" alt="Docker Compose" height="28"></a>
+</p>
+
 Run these commands in a checkout of this repository with Docker, Compose v2 and Make available. Open the manager application and the public application form in different browser sessions. Use an internal branch with a test vacancy. The ordinary development target leaves the optional bot profile out.
 
 ```bash
@@ -136,6 +161,10 @@ docker compose logs --tail=60 manager apply api scheduler
 [Deployment guide](docs/guide/en/deployment.md) · [First workflow](docs/guide/en/features.md) · [Developer setup](DEVELOPMENT.md)
 
 ## Kubernetes and Helm
+
+<p>
+<a href="docs/guide/en/deployment.md#deploy-kubernetes"><img src="docs/guide/badges/helm.svg" alt="Helm" height="28"></a>
+</p>
 
 <p align="center"><img src="docs/guide/figures/kubernetes.svg" alt="Fori Helm chart and 7 workloads" width="624"></p>
 
@@ -174,6 +203,10 @@ Watch public booking latency and rejected seat reservations separately. A busy i
 
 ## Ansible release checks
 
+<p>
+<a href="docs/guide/en/deployment.md#deploy-ansible"><img src="docs/guide/badges/ansible.svg" alt="Ansible" height="28"></a>
+</p>
+
 Use [the release playbook](deploy/ansible/release.yml) from the product checkout. The initial check leaves the cluster unchanged. Prepare an absolute, private values file for your target environment.
 
 ```bash
@@ -188,6 +221,13 @@ ansible-playbook -i localhost, deploy/ansible/release.yml --check
 [Review values, rollout and recovery](docs/guide/en/deployment.md) before enabling an install. Choose a single owner for a release. Check the existing state before switching tools.
 
 ## OpenTofu, Terraform and GitOps
+
+<p>
+<a href="docs/guide/en/deployment.md#deploy-infrastructure"><img src="docs/guide/badges/tofu.svg" alt="OpenTofu" height="28"></a>
+<a href="deploy/cloud/preview/main.tf"><img src="docs/guide/badges/terraform.svg" alt="Terraform" height="28"></a>
+<a href="docs/guide/en/deployment.md#deploy-vagrant"><img src="docs/guide/badges/vagrant.svg" alt="Vagrant" height="28"></a>
+<a href="docs/guide/en/deployment.md#deploy-flux"><img src="docs/guide/badges/flux.svg" alt="Flux GitOps" height="28"></a>
+</p>
 
 <p align="center"><img src="docs/guide/figures/infrastructure.svg" alt="OpenTofu, Helm and Terraform" width="624"></p>
 
@@ -209,13 +249,16 @@ The sample chart renders **68 Kubernetes objects** without test hooks. Open the 
 
 ### Verify a release from GitHub and GHCR
 
+<p>
+<a href="docs/releases.md"><img src="docs/guide/badges/ghcr.svg" alt="GHCR" height="28"></a>
+<a href=".github/workflows/release.yml"><img src="docs/guide/badges/signatures.svg" alt="Signatures" height="28"></a>
+</p>
+
 Before rolling out Fori, match the signed container images to the Helm chart and Git commit. The [release guide](docs/releases.md) lists the image paths, checksums and verification commands.
 
 [Follow the release, VM and GitOps instructions](docs/guide/en/deployment.md) · [Explore the interactive guide](docs/explore.html#infrastructure)
 
 ## Explore the guides
-
-[![Fori home in dark mode](docs/images/resana-dark.png)](docs/guide/en/index.md)
 
 [![Fori interactive manual in dark mode](docs/images/manual-dark.png)](docs/explore.html)
 

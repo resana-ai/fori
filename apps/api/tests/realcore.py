@@ -22,6 +22,7 @@ import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
@@ -522,13 +523,29 @@ def _latin(text: str) -> str:
 
 
 def _epoch(stamp: str) -> float:
-    from datetime import datetime
-
     return datetime.fromisoformat(stamp.replace("Z", "+00:00")).timestamp()
 
 
+def delivery_window(now: datetime, business_time: datetime) -> str:
+    """Map Fori's quiet hours to the real clock in the separate Core test process.
+
+    Only the test delivery window moves. Mailpit, Core and token expiry use wall
+    time. Keep the ten-hour quiet period active even when CI starts at night.
+    """
+    from fori_api.domain.display import TEHRAN
+    from fori_api.domain.quiet_hours import DEFAULT_QUIET
+
+    wall = now.astimezone(TEHRAN)
+    business = business_time.astimezone(TEHRAN)
+    offset = wall.replace(second=0, microsecond=0) - business.replace(second=0, microsecond=0)
+    return "-".join(
+        (datetime.combine(business.date(), boundary, TEHRAN) + offset).strftime("%H:%M")
+        for boundary in DEFAULT_QUIET
+    )
+
+
 @contextmanager
-def running_core(network: Network, database_url: str) -> Iterator[Core]:
+def running_core(network: Network, database_url: str, *, business_time: datetime) -> Iterator[Core]:
     """Mailpit and Core on ``network``; ``database_url`` is Core's database as seen from there."""
     manifests = Path(tempfile.mkdtemp(prefix="fori-manifests-"))
     shutil.copy(REPO / "deploy" / "resana" / "product.yaml", manifests / "fori.yaml")
@@ -583,6 +600,7 @@ def running_core(network: Network, database_url: str) -> Iterator[Core]:
             .with_env("CORE_SMTP_HOST", "mailpit")
             .with_env("CORE_SMTP_PORT", "1025")
             .with_env("CORE_SMTP_STARTTLS", "false")
+            .with_env("CORE_QUIET_HOURS", delivery_window(datetime.now(UTC), business_time))
             .with_env("CORE_SMS_PROVIDER", "smtp")  # e-mail-to-SMS gateway: SMS land in Mailpit
             .with_env("CORE_SMS_SMTP_DOMAIN", SMS_DOMAIN)
             .with_env("CORE_SMS_WEBHOOK_SECRET", SMS_WEBHOOK_SECRET)

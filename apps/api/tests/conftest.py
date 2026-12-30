@@ -177,7 +177,9 @@ def core(postgres: Any, network: Any) -> Iterator[Any]:
     asyncio.run(_create_core_database(postgres.get_connection_url()))
     user, password = postgres.username, postgres.password
     with running_core(
-        network, f"postgresql+asyncpg://{user}:{password}@postgres:5432/core"
+        network,
+        f"postgresql+asyncpg://{user}:{password}@postgres:5432/core",
+        business_time=FROZEN_AT,
     ) as running:
         yield running
 

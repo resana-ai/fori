@@ -7,3 +7,5 @@
 4fb64098ddad4ba9c217cf2eaefa882015f51a35:docs/product.md:generic-api-key:982
 # Fictional booking identifier in the API walkthrough
 4fb64098ddad4ba9c217cf2eaefa882015f51a35:docs/product.md:generic-api-key:991
+# Verified SHA-256 of docs/guide/badges/fastapi.svg in the reviewed image manifest
+79a7677483a8a93bcea4e1e2200907062566b52b:.github/readme-images.json:generic-api-key:7

@@ -3,7 +3,7 @@
   "version": "2.0.0",
   "commit": "0031819f4f8beedd3b896aca907887422c49fa6d",
   "source": "https://github.com/dwin-gharibi/kadr-temp",
-  "sha256": "3e03929d8fa76f71980e3b993851921de59bbde86f94a205a566eba3f7f56f58",
+  "sha256": "e3ca01c5ccc9a95602b8f98d8a85ba1e3a22e0712595654e2326536054eeacb6",
   "files": 341,
   "upstream": {
     "sha256": "bbf37e8c66074853290676f5fc4c4f65eede6ebb4c049f1f4c2023de86026d8d",
@@ -11,7 +11,7 @@
   },
   "local_patch": {
     "path": "platform/core-local.patch",
-    "sha256": "51fd807ee565570be9146113b37cbd0e538f65d4171c5a51b490a73e387e0634",
-    "purpose": "Dependency, telemetry, queue offset and tool input fixes and English manifest examples"
+    "sha256": "56897bc7f256363830ba5e89e901b6c9408353c0a15c88a46721cf831f2aaf74",
+    "purpose": "Dependency, telemetry, queue offset and tool input fixes and English manifest examples, plus strict messenger manifest registration"
   }
 }

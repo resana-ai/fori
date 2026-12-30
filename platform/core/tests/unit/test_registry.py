@@ -13,6 +13,33 @@ from resana_core.kit.events import (
 PRODUCTS = Path(__file__).resolve().parents[2] / "deploy" / "products"
 
 
+def test_messenger_is_optional_and_preserves_the_product_hook() -> None:
+    raw = {"id": "acme", "name": {"en": "Acme", "fa": "نمونه"}}
+    assert registry.parse_manifest(raw).messenger is None
+    for origin in ("http://fori-bot:8000", "https://example.test"):
+        url = origin + "/hooks/messenger"
+        product = registry.parse_manifest({**raw, "messenger": {"hook_url": url}})
+        assert product.messenger is not None
+        assert product.messenger.hook_url == url
+
+
+@pytest.mark.parametrize(
+    "messenger",
+    [
+        {},
+        {"hook_url": "/hooks/messenger"},
+        {"hook_url": "https://"},
+        {"hook_url": "file:///tmp/messages"},
+        {"hook_url": "https://example.test", "unexpected": True},
+    ],
+)
+def test_malformed_messenger_blocks_registration(messenger: dict[str, object]) -> None:
+    with pytest.raises(registry.ManifestError, match="messenger"):
+        registry.parse_manifest(
+            {"id": "acme", "name": {"en": "Acme", "fa": "نمونه"}, "messenger": messenger}
+        )
+
+
 def test_every_hire_product_has_a_valid_manifest() -> None:
     manifests = {m.id: m for m in registry.load_dir(PRODUCTS, env={})}
     assert set(manifests) == {"kadr", "ahanroba", "fori", "moaref", "pazira", "niroo"}

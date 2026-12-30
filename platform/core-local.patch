@@ -466,3 +466,81 @@ diff --git a/platform/core/README.md b/platform/core/README.md
  ```
  
  | Field | Meaning |
+diff --git a/platform/core/src/resana_core/registry.py b/platform/core/src/resana_core/registry.py
+--- a/platform/core/src/resana_core/registry.py
++++ b/platform/core/src/resana_core/registry.py
+@@ -17,6 +17,7 @@
+ from dataclasses import dataclass, field
+ from pathlib import Path
+ from typing import Any, Literal
++from urllib.parse import urlsplit
+ 
+ import structlog
+ import yaml
+@@ -130,6 +131,21 @@
+     transport: Literal["streamable-http"] = "streamable-http"
+ 
+ 
++class MessengerSpec(BaseModel):
++    """Validate the signed update destination without initiating a delivery."""
++
++    model_config = ConfigDict(extra="forbid")
++
++    hook_url: str
++
++    @field_validator("hook_url")
++    @classmethod
++    def _absolute(cls, value: str) -> str:
++        if not value.startswith(("https://", "http://")) or not urlsplit(value).hostname:
++            raise ValueError("messenger.hook_url must be an absolute http(s) URL")
++        return value
++
++
+ class EventsSpec(BaseModel):
+     model_config = ConfigDict(extra="forbid")
+ 
+@@ -170,6 +186,7 @@
+     public_url: str | None = None
+     api_url: str | None = None
+     mcp: McpSpec | None = None
++    messenger: MessengerSpec | None = None
+     oidc_clients: list[OidcClientSpec] = Field(default_factory=list)
+     scopes: list[str | ScopeSpec] = Field(default_factory=list)
+     agent_scopes: list[str] = Field(default_factory=list)
+diff --git a/platform/core/tests/unit/test_registry.py b/platform/core/tests/unit/test_registry.py
+--- a/platform/core/tests/unit/test_registry.py
++++ b/platform/core/tests/unit/test_registry.py
+@@ -11,6 +11,33 @@
+ )
+ 
+ PRODUCTS = Path(__file__).resolve().parents[2] / "deploy" / "products"
++
++
++def test_messenger_is_optional_and_preserves_the_product_hook() -> None:
++    raw = {"id": "acme", "name": {"en": "Acme", "fa": "نمونه"}}
++    assert registry.parse_manifest(raw).messenger is None
++    for origin in ("http://fori-bot:8000", "https://example.test"):
++        url = origin + "/hooks/messenger"
++        product = registry.parse_manifest({**raw, "messenger": {"hook_url": url}})
++        assert product.messenger is not None
++        assert product.messenger.hook_url == url
++
++
++@pytest.mark.parametrize(
++    "messenger",
++    [
++        {},
++        {"hook_url": "/hooks/messenger"},
++        {"hook_url": "https://"},
++        {"hook_url": "file:///tmp/messages"},
++        {"hook_url": "https://example.test", "unexpected": True},
++    ],
++)
++def test_malformed_messenger_blocks_registration(messenger: dict[str, object]) -> None:
++    with pytest.raises(registry.ManifestError, match="messenger"):
++        registry.parse_manifest(
++            {"id": "acme", "name": {"en": "Acme", "fa": "نمونه"}, "messenger": messenger}
++        )
+ 
+ 
+ def test_every_hire_product_has_a_valid_manifest() -> None:

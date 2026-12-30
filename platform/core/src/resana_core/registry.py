@@ -17,6 +17,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
+from urllib.parse import urlsplit
 
 import structlog
 import yaml
@@ -130,6 +131,21 @@ class McpSpec(BaseModel):
     transport: Literal["streamable-http"] = "streamable-http"
 
 
+class MessengerSpec(BaseModel):
+    """Validate the signed update destination without initiating a delivery."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    hook_url: str
+
+    @field_validator("hook_url")
+    @classmethod
+    def _absolute(cls, value: str) -> str:
+        if not value.startswith(("https://", "http://")) or not urlsplit(value).hostname:
+            raise ValueError("messenger.hook_url must be an absolute http(s) URL")
+        return value
+
+
 class EventsSpec(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -170,6 +186,7 @@ class ProductManifest(BaseModel):
     public_url: str | None = None
     api_url: str | None = None
     mcp: McpSpec | None = None
+    messenger: MessengerSpec | None = None
     oidc_clients: list[OidcClientSpec] = Field(default_factory=list)
     scopes: list[str | ScopeSpec] = Field(default_factory=list)
     agent_scopes: list[str] = Field(default_factory=list)

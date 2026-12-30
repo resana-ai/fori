@@ -25,11 +25,15 @@
   "docs/guide/figures/infrastructure.svg": "02bcc3143b62f8d292dff9edbc21c402e35a38d1cdc6124bd2a971b4ceb49696",
   "docs/guide/figures/kubernetes.svg": "78c0d0a4b1ddcbc48c02251479d76ce704574f00ce991245a13295272db3e150",
   "docs/images/assistant-guide.png": "e50a62b5fe156a109392c1b2259837aaae01ad67368c004490a856ce50004c20",
+  "docs/images/context.png": "b60ee632b10c3d5ed30320b1ac55d8a5ba3f9e22b3a79feb7bafa3743136b747",
+  "docs/images/detail.png": "06fb760821a2309a248bac8cc9d68e267385787269a84881e27ec54251bd38a1",
   "docs/images/journey.gif": "8e5c6c7742b48eb51a420238d69055463fbb7d1313da1e1aba0708633e7c48b6",
   "docs/images/journey.png": "4f751a41eac8a8f5262ca983e09ea5df78d46ca717ba3f15a6cdf714cc10fc16",
   "docs/images/manual-dark.png": "e4340b6eed0585de5bf10356041a7eb3e6b1d936ace3c36788a0a455cc8a86cc",
+  "docs/images/page.png": "8e587b0180242d36fc5985ea3cd4f3ab11e9cb900ad9c3ae976ad6a76145e56b",
   "docs/images/resana-dark.png": "416a256bfccb87c4c3777f589a177fed8779581787ef57c3e5a5ff034b806597",
   "docs/images/system-design.png": "f1dd48b4fef64387c61dc881eba96f2547089c4e65a6cd2e8d2f1e2ab4801bf1",
   "docs/images/system-design.svg": "01f8076fda6e46ae387be2e626877c9e9055d0f0593aa8bc55578e93e23e91c0",
+  "docs/images/workflow.png": "fffbd2664a6cc112cf4b4a521ba14fb3bf0a5f7073aad758a19ae442ec409d54",
   "docs/images/workspace.png": "1dc70264f661794bffe0efea4c13c3a4f9465b11e9d186c7be5c11a1494220cb"
 }

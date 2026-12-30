@@ -60,10 +60,26 @@ Two branches share a weekend shift. Enter the required headcount for each branch
 | 2 | [Create a requisition for several branches](docs/guide/en/features.md#topic-multi-branch-hiring) | Add up the branch allocations and resolve any warnings before opening the role. |
 | 3 | [Plan shift follow-up](docs/guide/en/features.md#topic-shift-follow-up) | Check the counts for each shift. Use Copy counts only to leave contact details out. |
 
+**[Compare six branches by code, city and operating status.](docs/guide/en/features.md)**
+
+![Compare six branches by code, city and operating status.](docs/images/workflow.png)
+
 > [!TIP]
 > **The receiving team sees one record.** Check capacity before offering a slot. For a transfer to Kadr, verify consent and the receiving job. A first reviewer can leave the action pending. Only a separate eligible reviewer can complete the second decision.
 
 Two different eligible owners or administrators review high-impact assistant requests. The requester and tracked editors cannot vote on their own work. A refusal in Core is final. Inspect the pending action again after changing an offer.
+
+**[Check the poster link and weekly interview capacity at Garden Square.](docs/guide/en/features.md)**
+
+![Check the poster link and weekly interview capacity at Garden Square.](docs/images/detail.png)
+
+### Plan coverage before opening a shift
+
+Start from the number of people each branch needs. Compare the pay range with the shift pattern and check that the branch has interview seats before publishing a vacancy.
+
+**[Review the proposed pay range, shifts and branch allocation for an open request.](docs/guide/en/features.md)**
+
+![Review the proposed pay range, shifts and branch allocation for an open request.](docs/images/page.png)
 
 ## AI agents and human review
 
@@ -105,6 +121,10 @@ sequenceDiagram
 
 > [!CAUTION]
 > An interview booking and an accepted shift count different things. Check the branch, date and confirmed headcount before closing the opening.
+
+**[Draft a part-time inventory role and check the monthly pay range in words.](docs/guide/en/features.md)**
+
+![Draft a part-time inventory role and check the monthly pay range in words.](docs/images/context.png)
 
 ## System design
 
@@ -253,6 +273,8 @@ The sample chart renders **68 Kubernetes objects** without test hooks. Open the 
 <a href="docs/releases.md"><img src="docs/guide/badges/ghcr.svg" alt="GHCR" height="28"></a>
 <a href=".github/workflows/release.yml"><img src="docs/guide/badges/signatures.svg" alt="Signatures" height="28"></a>
 </p>
+
+[Download the release package](https://github.com/resana-ai/fori/releases) · [Browse GitHub Packages](https://github.com/orgs/resana-ai/packages)
 
 Before rolling out Fori, match the signed container images to the Helm chart and Git commit. The [release guide](docs/releases.md) lists the image paths, checksums and verification commands.
 

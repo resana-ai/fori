@@ -260,10 +260,11 @@ class Release:
         outputs = row["output"]
         require(len(outputs) == 1, "Expected one digest export")
         dest = bake_attributes(outputs[0])
+        flags = ("push", "push-by-digest", "name-canonical")
         require(
             dest.get("type") == "image"
             and dest.get("name") == self.image(target)
-            and all(str(dest.get(k)).lower() == "true" for k in ("push", "push-by-digest", "name-canonical")),
+            and all(str(dest.get(k)).lower() == "true" for k in flags),
             "Expected a digest-only export to the release repository",
         )
         proofs = {item["type"]: item for item in map(bake_attributes, row["attest"])}

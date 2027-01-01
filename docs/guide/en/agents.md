@@ -8,7 +8,7 @@ Two branches share a weekend shift. Enter the required headcount for each branch
 
 ## Try this request
 
-> Review my branches in Fori. Show staffing gaps by branch and separate a scheduled interview from a confirmed start. Do not contact anyone.
+> List my active branches in Fori by code, city and district. Flag missing locations. Do not contact anyone.
 
 Open Copilot and check the active account, product and workspace. Choose a record you can inspect yourself. If several records match, identify the intended one before continuing.
 

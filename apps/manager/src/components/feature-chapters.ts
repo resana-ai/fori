@@ -12,8 +12,8 @@ export const chapters = [
   },
   {
     "id": "multi-branch-hiring",
-    "en": "Create a requisition for several branches",
-    "fa": "ثبت نیازمندی چند شعبه"
+    "en": "Create a staffing request for several branches",
+    "fa": "درخواست نیرو برای چند شعبه"
   },
   {
     "id": "branch-ad-preview",

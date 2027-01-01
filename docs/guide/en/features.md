@@ -10,9 +10,9 @@ Two branches share a weekend shift. Enter the required headcount for each branch
 | --- | --- |
 | [Find branch bottlenecks](features.md#topic-branch-review) | Open Branches in an organization connected to Resana. You need branch access and at least one active branch to review. |
 | [Check interview capacity](features.md#topic-branch-capacity) | In Branches, open a branch you manage or are assigned to. The branch and its interview capacity must already be recorded. |
-| [Create a requisition for several branches](features.md#topic-multi-branch-hiring) | As an HQ recruiter, open Requisitions and choose New requisition. Set up the receiving branches first. |
-| [Preview a branch ad](features.md#topic-branch-ad-preview) | Open a requisition with at least one branch opening. HQ users can generate the original copy. An optional edit requires a working AI connection. |
-| [Track publication and manual tasks](features.md#topic-posting-tasks) | Open an active requisition as an HQ recruiter. The available publishing methods depend on company accounts, channel configuration and browser companion support. |
+| [Create a staffing request for several branches](features.md#topic-multi-branch-hiring) | As an HQ recruiter, open Staffing requests and choose New staffing request. Set up the receiving branches first. |
+| [Preview a branch ad](features.md#topic-branch-ad-preview) | Open a staffing request with at least one branch opening. HQ users can generate the original copy. An optional edit requires a working AI connection. |
+| [Track publication and manual tasks](features.md#topic-posting-tasks) | Open an active staffing request as an HQ recruiter. The available publishing methods depend on company accounts, channel configuration and browser companion support. |
 | [Save and reopen an application](features.md#topic-resume-application) | Open the hiring link for the branch you want. Check the role, address and shifts. Choose Apply in two minutes and enter a mobile number you can use again. |
 | [Find understaffed branches](features.md#topic-staffing-gaps) | Open Staffing board with access to open jobs. Each column or row represents a branch or job you have access to. |
 | [Save a private applicant view](features.md#topic-saved-applicant-views) | Open Applicants as a signed-in team member with access to the relevant branch. Saved views belong to your account. |
@@ -107,11 +107,11 @@ This shows planned capacity. Use Today to see which applicants actually booked. 
 
 <a id="topic-multi-branch-hiring"></a>
 
-## Create a requisition for several branches
+## Create a staffing request for several branches
 
-<p align="center"><img src="../figures/guide-multi-branch-hiring.svg" alt="Create a requisition for several branches" width="496"></p>
+<p align="center"><img src="../figures/guide-multi-branch-hiring.svg" alt="Create a staffing request for several branches" width="496"></p>
 
-As an HQ recruiter, open Requisitions and choose New requisition. Set up the receiving branches first.
+As an HQ recruiter, open Staffing requests and choose New staffing request. Set up the receiving branches first.
 
 ### Steps
 
@@ -147,7 +147,7 @@ The draft stays private. Check each branch’s allocation and resolve blocking w
 
 <p align="center"><img src="../figures/guide-branch-ad-preview.svg" alt="Preview a branch ad" width="496"></p>
 
-Open a requisition with at least one branch opening. HQ users can generate the original copy. An optional edit requires a working AI connection.
+Open a staffing request with at least one branch opening. HQ users can generate the original copy. An optional edit requires a working AI connection.
 
 ### Steps
 
@@ -163,7 +163,7 @@ Use the original if the alternative omits 10 pm or gives another branch address.
 
 ### Check the result
 
-Only an edit that passes the factual checks appears. Otherwise use the original. Generating or copying a preview leaves the requisition and live channels unchanged.
+Only an edit that passes the factual checks appears. Otherwise use the original. Generating or copying a preview leaves the staffing request and live channels unchanged.
 
 > **Field note**
 >
@@ -182,7 +182,7 @@ Only an edit that passes the factual checks appears. Otherwise use the original.
 
 <p align="center"><img src="../figures/guide-posting-tasks.svg" alt="Track publication and manual tasks" width="496"></p>
 
-Open an active requisition as an HQ recruiter. The available publishing methods depend on company accounts, channel configuration and browser companion support.
+Open an active staffing request as an HQ recruiter. The available publishing methods depend on company accounts, channel configuration and browser companion support.
 
 ### Steps
 
@@ -198,7 +198,7 @@ If access cannot be restored today, defer the task to tomorrow. Mark it done onl
 
 ### Check the result
 
-Automatic board work requires a compatible paired browser and may pause for sign-in or review. Closing a requisition stops new applications and creates removal tasks for manual ads.
+Automatic board work requires a compatible paired browser and may pause for sign-in or review. Closing a staffing request stops new applications and creates removal tasks for manual ads.
 
 > **Field note**
 >
@@ -645,7 +645,7 @@ For local assistant approvals, identify two different owners or administrators w
 
 ### Worked example
 
-Kian edited a requisition and asked the assistant to publish it. Two other eligible administrators, Shadi and Amin, review the exact request.
+Kian edited a staffing request and asked the assistant to publish it. Two other eligible administrators, Shadi and Amin, review the exact request.
 
 After Shadi’s approval, the request should remain pending with one vote. Kian cannot supply the second. If the allocation changes before Amin votes, request a fresh review.
 

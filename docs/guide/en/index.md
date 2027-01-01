@@ -15,14 +15,14 @@ Frontline hiring for branches — openings, interview slots, one-tap application
 Two branches share a weekend shift. Enter the required headcount for each branch, compare booked interviews with open slots and record attendance before making an offer or referring someone to Kadr.
 
 1. [Check interview capacity](features.md#topic-branch-capacity)
-2. [Create a requisition for several branches](features.md#topic-multi-branch-hiring)
+2. [Create a staffing request for several branches](features.md#topic-multi-branch-hiring)
 3. [Plan shift follow-up](features.md#topic-shift-follow-up)
 
 Check the branch, shift and recipient on the approval card. Two independent eligible reviewers must agree on a high-impact local action. A first approval alone leaves it pending.
 
 ## Ask the assistant
 
-> Review my branches in Fori. Show staffing gaps by branch and separate a scheduled interview from a confirmed start. Do not contact anyone.
+> List my active branches in Fori by code, city and district. Flag missing locations. Do not contact anyone.
 
 [Trace the workflow](agents.md) and compare the evidence with the original record. Use the account with the required authority to decide a pending request.
 

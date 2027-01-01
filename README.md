@@ -22,19 +22,19 @@ Fori helps branch managers hire for the hours they actually need to cover. Track
 </p>
 
 <p align="center">
-<a href="docs/guide/en/index.md">Start here</a> · <a href="docs/guide/en/features.md">Features</a> · <a href="docs/guide/en/agents.md">AI agents</a> · <a href="docs/guide/en/deployment.md#deploy-kubernetes">Kubernetes</a> · <a href="docs/guide/en/deployment.md#deploy-infrastructure">OpenTofu &amp; Terraform</a> · <a href="docs/guide/en/interfaces.md">API and MCP</a> · <a href="docs/explore.html">Interactive manual</a>
+<a href="docs/guide/en/index.md">Start here</a> · <a href="docs/guide/en/features.md">Features</a> · <a href="docs/guide/en/agents.md">AI agents</a> · <a href="docs/guide/en/deployment.md#deploy-kubernetes">Kubernetes</a> · <a href="docs/guide/en/deployment.md#deploy-infrastructure">OpenTofu &amp; Terraform</a> · <a href="docs/guide/en/interfaces.md">API and MCP</a> · <a href="docs/explore.html">Interactive manual (open from checkout)</a>
 </p>
 
 <p align="center">
 <a href="docs/guide/en/features.md">
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/journey.png">
-  <img src="docs/images/journey.gif" alt="Fori workflow. Check interview capacity → Create a requisition for several branches → Plan shift follow-up" width="100%">
+  <img src="docs/images/journey.gif" alt="Fori workflow. Check interview capacity → Create a staffing request for several branches → Plan shift follow-up" width="100%">
 </picture>
 </a>
 </p>
 
-**1** [Check interview capacity](docs/guide/en/features.md#topic-branch-capacity) · **2** [Create a requisition for several branches](docs/guide/en/features.md#topic-multi-branch-hiring) · **3** [Plan shift follow-up](docs/guide/en/features.md#topic-shift-follow-up)
+**1** [Check interview capacity](docs/guide/en/features.md#topic-branch-capacity) · **2** [Create a staffing request for several branches](docs/guide/en/features.md#topic-multi-branch-hiring) · **3** [Plan shift follow-up](docs/guide/en/features.md#topic-shift-follow-up)
 
 ### Inside Fori
 
@@ -48,7 +48,9 @@ See which branch needs help before the next shift. Frontline hiring for branches
 
 Two branches share a weekend shift. Enter the required headcount for each branch, compare booked interviews with open slots and record attendance before making an offer or referring someone to Kadr.
 
-![Fori workspace in English](docs/images/workspace.png)
+**[Check the headcount and deadline for each of four draft staffing requests.](docs/guide/en/features.md#topic-multi-branch-hiring)**
+
+![Check the headcount and deadline for each of four draft staffing requests.](docs/images/workspace.png)
 
 ### Follow the workflow
 
@@ -57,29 +59,29 @@ Two branches share a weekend shift. Enter the required headcount for each branch
 | Step | Guide | How to check your work |
 | --- | --- | --- |
 | 1 | [Check interview capacity](docs/guide/en/features.md#topic-branch-capacity) | Compare open interview slots with the bookings under Today. |
-| 2 | [Create a requisition for several branches](docs/guide/en/features.md#topic-multi-branch-hiring) | Add up the branch allocations and resolve any warnings before opening the role. |
+| 2 | [Create a staffing request for several branches](docs/guide/en/features.md#topic-multi-branch-hiring) | Add up the branch allocations and resolve any warnings before opening the role. |
 | 3 | [Plan shift follow-up](docs/guide/en/features.md#topic-shift-follow-up) | Check the counts for each shift. Use Copy counts only to leave contact details out. |
 
-**[Compare six branches by code, city and operating status.](docs/guide/en/features.md)**
+**[Compare six active branches by code, city and district.](docs/guide/en/features.md#topic-branch-review)**
 
-![Compare six branches by code, city and operating status.](docs/images/workflow.png)
+![Compare six active branches by code, city and district.](docs/images/workflow.png)
 
 > [!TIP]
 > **The receiving team sees one record.** Check capacity before offering a slot. For a transfer to Kadr, verify consent and the receiving job. A first reviewer can leave the action pending. Only a separate eligible reviewer can complete the second decision.
 
 Two different eligible owners or administrators review high-impact assistant requests. The requester and tracked editors cannot vote on their own work. A refusal in Core is final. Inspect the pending action again after changing an offer.
 
-**[Check the poster link and weekly interview capacity at Garden Square.](docs/guide/en/features.md)**
+**[Check the Garden Square poster path and seats per interview session.](docs/guide/en/features.md#topic-branch-capacity)**
 
-![Check the poster link and weekly interview capacity at Garden Square.](docs/images/detail.png)
+![Check the Garden Square poster path and seats per interview session.](docs/images/detail.png)
 
 ### Plan coverage before opening a shift
 
 Start from the number of people each branch needs. Compare the pay range with the shift pattern and check that the branch has interview seats before publishing a vacancy.
 
-**[Review the proposed pay range, shifts and branch allocation for an open request.](docs/guide/en/features.md)**
+**[Check the pay range, day shift and Garden Square allocation on a draft staffing request.](docs/guide/en/features.md#topic-branch-ad-preview)**
 
-![Review the proposed pay range, shifts and branch allocation for an open request.](docs/images/page.png)
+![Check the pay range, day shift and Garden Square allocation on a draft staffing request.](docs/images/page.png)
 
 ## AI agents and human review
 
@@ -93,7 +95,7 @@ Open Copilot in the relevant account. Try this request against a record you can 
 <p align="center"><img src="docs/guide/figures/ai.svg" alt="Request, assistant and review in Fori" width="624"></p>
 
 > [!NOTE]
-> Review my branches in Fori. Show staffing gaps by branch and separate a scheduled interview from a confirmed start. Do not contact anyone.
+> List my active branches in Fori by code, city and district. Flag missing locations. Do not contact anyone.
 
 Choose **Find Fori branches** in the workflow guide. The registered agent is `resana.hire_copilot`. This sequence uses registered tools. Check the branch, shift and recipient on the approval card. Two independent eligible reviewers must agree on a high-impact local action. A first approval alone leaves it pending.
 
@@ -122,7 +124,7 @@ sequenceDiagram
 > [!CAUTION]
 > An interview booking and an accepted shift count different things. Check the branch, date and confirmed headcount before closing the opening.
 
-**[Draft a part-time inventory role and check the monthly pay range in words.](docs/guide/en/features.md)**
+**[Draft a part-time inventory role and check the monthly pay range in words.](docs/guide/en/features.md#topic-multi-branch-hiring)**
 
 ![Draft a part-time inventory role and check the monthly pay range in words.](docs/images/context.png)
 

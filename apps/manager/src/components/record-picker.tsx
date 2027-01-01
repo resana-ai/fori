@@ -171,10 +171,6 @@ export function RecordPicker({
       event.preventDefault(); // choosing must not send the form
       const row = rows[active];
       if (row) pick(row);
-    } else if (event.key === "Escape" && open) {
-      event.preventDefault();
-      event.stopPropagation();
-      close();
     }
   };
 
@@ -184,6 +180,13 @@ export function RecordPicker({
       className={`relative min-w-0 ${className}`}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) close();
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || !open) return;
+        event.preventDefault();
+        event.stopPropagation();
+        field.current?.focus({ preventScroll: true });
+        close();
       }}
     >
       {name ? <input type="hidden" name={name} value={chosen?.id ?? ""} /> : null}
@@ -223,7 +226,10 @@ export function RecordPicker({
             type="button"
             aria-label={`${words.clear}: ${label}`}
             className="grid size-11 place-items-center rounded-md hover:text-fg"
-            onClick={() => pick(null)}
+            onClick={() => {
+              field.current?.focus({ preventScroll: true });
+              pick(null);
+            }}
           >
             <X aria-hidden className="size-4" />
           </button>

@@ -91,6 +91,33 @@ describe("Branch appointment plan", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(words.duplicate);
     expect(save).not.toHaveBeenCalled();
   });
+  it.each(["en", "fa"] as const)("never treats misplaced separators as new trial pay or seats in %s", (locale) => {
+    const t = MESSAGES[locale].branches.plan;
+    renderUI(
+      <CapacityEditor
+        branch="brn_a"
+        version={7}
+        plan={{ ...plan, items: [{ ...slot, kind: "trial_shift", trial_pay: 240000 }] }}
+      />,
+      locale,
+    );
+    click(t.edit);
+    const seats = screen.getByLabelText(t.seats);
+    const pay = screen.getByLabelText(t.pay);
+    fireEvent.change(seats, { target: { value: "۲ ۵" } });
+    click(t.review);
+    expect(screen.getByRole("alert")).toHaveTextContent(t.invalidSeats);
+    fireEvent.change(seats, { target: { value: "۲۵" } });
+    fireEvent.change(pay, { target: { value: "٢٤٬٠٠" } });
+    click(t.review);
+    expect(screen.getByRole("alert")).toHaveTextContent(t.invalidPay);
+    expect(pay).toHaveValue("٢٤٬٠٠");
+    expect(save).not.toHaveBeenCalled();
+    fireEvent.change(pay, { target: { value: "٢٤٠٬٠٠٠" } });
+    click(t.review);
+    expect(screen.getByRole("button", { name: t.save })).toBeVisible();
+    expect(save).not.toHaveBeenCalled();
+  });
   it("can cancel removal and cannot repeat a stale deletion", async () => {
     save.mockResolvedValue({ ok: false, error: { status: 412, title: "precondition failed" } });
     show();

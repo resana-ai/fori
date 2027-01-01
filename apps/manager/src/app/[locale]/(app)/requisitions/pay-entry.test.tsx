@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
+import { findActiveBranches } from "@/lib/pickers";
 import { MESSAGES, renderUI, translator } from "@/test/intl";
 import { createRequisition } from "./actions";
 import { RequisitionForm } from "./requisition-form";
@@ -78,4 +79,69 @@ it.each(["fa", "en"] as const)("keeps the draft and focuses each invalid amount 
   await waitFor(() => expect(push).toHaveBeenCalledWith("/requisitions/req_saved"));
   expect(submit).toHaveBeenCalledTimes(1);
   expect(submit.mock.calls[0]?.[1].body.pay).toMatchObject({ min: 150_000_000, max: null });
+});
+
+it.each(["en", "fa"] as const)("retains a headcount through search and invalid edits in %s", async (locale) => {
+  lang = locale;
+  const words = MESSAGES[locale].requisitions.form;
+  vi.mocked(findActiveBranches).mockResolvedValue({ items: [{ id: "gate", label: "Gate" }], total: 1 });
+  const { container } = renderUI(
+    <RequisitionForm branches={[{ id: "gate", name: "Gate" }]} total={2} channels={[]} />,
+    locale,
+  );
+  const user = userEvent.setup();
+  const field = (name: string) => container.querySelector<HTMLInputElement>(`input[name="${name}"]`)!;
+  fireEvent.change(field("title"), { target: { value: "Store lead" } });
+  fireEvent.change(field("pay_min"), { target: { value: "15000000" } });
+  fireEvent.change(field("headcount_gate"), { target: { value: "۱۲" } });
+  await user.click(screen.getByRole("combobox", { name: words.findBranch }));
+  await user.click(await screen.findByRole("option", { name: "Gate" }));
+  expect(screen.getByRole("checkbox", { name: "Gate" })).toBeChecked();
+  expect(field("headcount_gate")).toHaveValue("۱۲");
+  const button = screen.getByRole("button", { name: words.submit });
+  for (const value of ["", "none", "3.5", "2e2", "۱٬۵", "0", "۵۰۱"]) {
+    fireEvent.change(field("headcount_gate"), { target: { value } });
+    await user.click(button);
+    await waitFor(() => expect(field("headcount_gate")).toHaveFocus());
+    expect(field("headcount_gate")).toHaveValue(value);
+    expect(field("headcount_gate")).toHaveAccessibleDescription(words.invalidHeadcount);
+    expect(submit).not.toHaveBeenCalled();
+  }
+  fireEvent.change(field("headcount_gate"), { target: { value: "١٢" } });
+  await user.click(button);
+  await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
+  expect(submit.mock.calls[0]?.[1].body.allocations).toEqual([{ branch_id: "gate", headcount: 12 }]);
+});
+
+it.each(["en", "fa"] as const)("keeps a partial shift and invalid weekly minimum visible in %s", async (locale) => {
+  lang = locale;
+  const words = MESSAGES[locale].requisitions.form;
+  const { container } = renderUI(<RequisitionForm branches={[{ id: "a", name: "Gate" }]} channels={[]} />, locale);
+  const user = userEvent.setup();
+  const field = (name: string) => container.querySelector<HTMLInputElement>(`input[name="${name}"]`)!;
+  fireEvent.change(field("title"), { target: { value: "Reception" } });
+  fireEvent.change(field("pay_min"), { target: { value: "15000000" } });
+  fireEvent.change(field("shift_1_name"), { target: { value: "Evening" } });
+  fireEvent.change(field("min_shifts"), { target: { value: "۲٫۵" } });
+  await user.click(screen.getByRole("checkbox", { name: "Gate" }));
+  const button = screen.getByRole("button", { name: words.submit });
+  await user.click(button);
+  const start = screen.getAllByLabelText(words.start)[1]!;
+  const end = screen.getAllByLabelText(words.end)[1]!;
+  await waitFor(() => expect(start).toHaveFocus());
+  expect(start).toHaveAccessibleDescription(words.incompleteShift);
+  expect(field("shift_1_name")).toHaveValue("Evening");
+  fireEvent.change(start, { target: { value: "18" } });
+  fireEvent.change(end, { target: { value: "22" } });
+  await user.click(button);
+  await waitFor(() => expect(field("min_shifts")).toHaveFocus());
+  expect(field("min_shifts")).toHaveAccessibleDescription(words.invalidMinimum);
+  expect(submit).not.toHaveBeenCalled();
+  fireEvent.change(field("min_shifts"), { target: { value: "٣" } });
+  await user.click(button);
+  await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
+  const body = submit.mock.calls[0]?.[1].body;
+  expect(body.shifts).toHaveLength(2);
+  expect(body.shifts[1]).toMatchObject({ name: "Evening", start: "18:00", end: "22:00" });
+  expect(body.rules).toEqual([{ type: "shift_coverage", params: { min_per_week: 3 } }]);
 });

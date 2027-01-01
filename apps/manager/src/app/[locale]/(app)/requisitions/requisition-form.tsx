@@ -8,7 +8,7 @@ import { Input, Textarea } from "@resana/ui/input";
 import { NativeSelect } from "@resana/ui/select";
 import { Briefcase, Building2, Clock3, FolderOpen, HandCoins } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Refine } from "@/components/refine";
 import { ActionForm, SubmitButton, useFieldError } from "@/components/action-form";
 import { TimeField } from "@/components/date-time";
@@ -47,6 +47,66 @@ function PayField({ name }: { name: "pay_min" | "pay_max" }) {
   );
 }
 
+function ShiftFields({ index }: { index: number }) {
+  const t = useTranslations("requisitions.form");
+  const required = index === 0;
+  const name = `shift_${index}_name`;
+  const start = `shift_${index}_start`;
+  const end = `shift_${index}_end`;
+  const nameError = useFieldError(name);
+  const startError = useFieldError(start);
+  const endError = useFieldError(end);
+  return (
+    <div className="grid gap-3 md:grid-cols-3">
+      <Field label={t("shiftName")} required={required} optional={!required} error={nameError}>
+        <Input name={name} required={required} defaultValue={required ? t("morning") : ""} />
+      </Field>
+      <Field label={t("start")} error={startError}>
+        <TimeField name={start} defaultValue={required ? "07:00" : ""} required={required} />
+      </Field>
+      <Field label={t("end")} error={endError}>
+        <TimeField name={end} defaultValue={required ? "15:00" : ""} required={required} />
+      </Field>
+    </div>
+  );
+}
+
+function MinimumShifts() {
+  const t = useTranslations("requisitions.form");
+  const error = useFieldError("min_shifts");
+  return (
+    <Field label={t("minShifts")} hint={t("minShiftsHint")} optional error={error}>
+      <Input name="min_shifts" inputMode="numeric" className="w-32" ltr />
+    </Field>
+  );
+}
+
+function Headcount({ branch }: { branch: { id: string; name: string } }) {
+  const t = useTranslations("requisitions.form");
+  const name = `headcount_${branch.id}`;
+  const error = useFieldError(name);
+  const description = useId();
+  return (
+    <>
+      <Input
+        name={name}
+        aria-label={t("headcountOf", { branch: branch.name })}
+        aria-invalid={!!error}
+        aria-describedby={error ? description : undefined}
+        inputMode="numeric"
+        defaultValue="1"
+        className="w-20"
+        ltr
+      />
+      {error && (
+        <p id={description} role="alert" className="text-sm text-danger-fg">
+          {error}
+        </p>
+      )}
+    </>
+  );
+}
+
 /** One requisition for many branches: role, transparent pay, shifts, shares and channels. */
 export function RequisitionForm({
   branches: first,
@@ -61,6 +121,7 @@ export function RequisitionForm({
   const t = useTranslations("requisitions.form");
   const router = useRouter();
   const [added, setAdded] = useState<{ id: string; name: string }[]>([]);
+  const [selected, setSelected] = useState<Record<string, boolean>>({});
   const branches = [...added, ...first.filter((b) => !added.some((a) => a.id === b.id))];
   // a job board is posted by the old Core's paired browser (companion) or, on Resana Core v2,
   // by a person with the guided text pack
@@ -144,22 +205,9 @@ export function RequisitionForm({
           <CardTitle icon={<Clock3 aria-hidden />}>{t("shifts")}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          {[0, 1].map((i) => (
-            <div key={i} className="grid gap-3 md:grid-cols-3">
-              <Field label={t("shiftName")} required={i === 0} optional={i > 0}>
-                <Input name={`shift_${i}_name`} required={i === 0} defaultValue={i === 0 ? t("morning") : ""} />
-              </Field>
-              <Field label={t("start")}>
-                <TimeField name={`shift_${i}_start`} defaultValue={i === 0 ? "07:00" : ""} required={i === 0} />
-              </Field>
-              <Field label={t("end")}>
-                <TimeField name={`shift_${i}_end`} defaultValue={i === 0 ? "15:00" : ""} required={i === 0} />
-              </Field>
-            </div>
-          ))}
-          <Field label={t("minShifts")} hint={t("minShiftsHint")} optional>
-            <Input name="min_shifts" inputMode="numeric" className="w-32" ltr />
-          </Field>
+          <ShiftFields index={0} />
+          <ShiftFields index={1} />
+          <MinimumShifts />
         </CardContent>
       </Card>
       <Card>
@@ -173,27 +221,25 @@ export function RequisitionForm({
               placeholder={t("findBranch")}
               search={findActiveBranches}
               keep={false}
-              onPick={(b) => b && setAdded((all) => [{ id: b.id, name: b.label }, ...all.filter((a) => a.id !== b.id)])}
+              onPick={(b) => {
+                if (!b) return;
+                setSelected((all) => ({ ...all, [b.id]: true }));
+                setAdded((all) => [{ id: b.id, name: b.label }, ...all.filter((a) => a.id !== b.id)]);
+              }}
               className="max-w-sm"
             />
           ) : null}
           {branches.map((b) => (
-            <div key={`${b.id}-${added.some((a) => a.id === b.id)}`} className="flex flex-wrap items-center gap-3">
+            <div key={b.id} className="flex flex-wrap items-center gap-3">
               <CheckboxField
                 name="branch_ids"
                 value={b.id}
                 label={b.name}
-                defaultChecked={added.some((a) => a.id === b.id)}
+                checked={selected[b.id] ?? false}
+                onCheckedChange={(value) => setSelected((all) => ({ ...all, [b.id]: value === true }))}
                 className="min-w-48"
               />
-              <Input
-                name={`headcount_${b.id}`}
-                aria-label={t("headcountOf", { branch: b.name })}
-                inputMode="numeric"
-                defaultValue="1"
-                className="w-20"
-                ltr
-              />
+              <Headcount branch={b} />
             </div>
           ))}
         </CardContent>

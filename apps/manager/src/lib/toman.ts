@@ -22,15 +22,20 @@ const SCALES = [
   { size: 1_000, step: 1_000, fa: "هزار", en: "thousand" },
 ];
 
-/** Whole toman, optionally grouped in thousands. Keep malformed amounts distinct from zero. */
-export function parseToman(text: string): number | undefined {
+/** Whole units, optionally grouped in thousands. Keep malformed amounts distinct from zero. */
+export function parseWholeNumber(text: string): number | undefined {
   const normalized = text
     .trim()
     .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
     .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
   if (!/^(?:\d+|\d{1,3}(?:[,٬\s]\d{3})+)$/.test(normalized)) return undefined;
   const amount = Number(normalized.replace(/[,٬\s]/g, ""));
-  return Number.isSafeInteger(amount * 10) ? amount : undefined;
+  return Number.isSafeInteger(amount) ? amount : undefined;
+}
+
+export function parseToman(text: string): number | undefined {
+  const amount = parseWholeNumber(text);
+  return amount !== undefined && Number.isSafeInteger(amount * 10) ? amount : undefined;
 }
 
 export function readToman(text: string): number {

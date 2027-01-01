@@ -10,7 +10,7 @@ import { TimeField } from "@/components/date-time";
 import type { components } from "@/lib/api/schema";
 import { saveCapacity } from "@/lib/capacity-actions";
 import { formatter } from "@/lib/format";
-import { latin } from "@/lib/form";
+import { parseWholeNumber } from "@/lib/toman";
 
 type Plan = components["schemas"]["CapacityTemplatesOut"];
 type Entry = components["schemas"]["CapacityTemplateIn"];
@@ -20,8 +20,7 @@ const DAYS = [0, 1, 2, 3, 4, 5, 6] as const;
 const KINDS = ["group_interview", "trial_shift"] as const;
 
 function integer(data: FormData, name: string) {
-  const raw = latin(String(data.get(name) ?? ""));
-  return /^\d+$/.test(raw) ? Number(raw) : NaN;
+  return parseWholeNumber(String(data.get(name) ?? "")) ?? NaN;
 }
 
 function Details({ entry }: { entry: Entry }) {

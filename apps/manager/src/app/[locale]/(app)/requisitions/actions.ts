@@ -2,9 +2,10 @@
 
 import { getTranslations } from "next-intl/server";
 import type { ActionResult } from "@/lib/action-result";
-import { flag, idempotency, int, list, rials, settle, text } from "@/lib/actions";
+import { flag, idempotency, list, rials, settle, text } from "@/lib/actions";
 import { api } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
+import { parseWholeNumber } from "@/lib/toman";
 
 type Employment = "full_time" | "part_time" | "seasonal" | "temporary";
 type Period = "hourly" | "daily" | "monthly";
@@ -20,18 +21,6 @@ const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 
 export async function createRequisition(form: FormData): Promise<ActionResult<{ id: string }>> {
   const t = await getTranslations("requisitions.toast");
-  const shifts = [0, 1]
-    .map((i) => ({
-      name: text(form, `shift_${i}_name`),
-      start: text(form, `shift_${i}_start`),
-      end: text(form, `shift_${i}_end`),
-    }))
-    .filter((s): s is { name: string; start: string; end: string } => Boolean(s.name && s.start && s.end))
-    .map((s) => ({ ...s, weekdays: ALL_DAYS }));
-  const allocations = list(form, "branch_ids")
-    .map((branch_id) => ({ branch_id, headcount: int(form, `headcount_${branch_id}`) ?? 1 }))
-    .filter((a) => a.headcount > 0);
-  const coverage = int(form, "min_shifts");
   const min = rials(form, "pay_min");
   const max = rials(form, "pay_max");
   const invalidMax = max === undefined && text(form, "pay_max") !== undefined;
@@ -41,6 +30,37 @@ export async function createRequisition(form: FormData): Promise<ActionResult<{ 
     if (min === undefined) fields.pay_min = formText("payNumber");
     if (invalidMax) fields.pay_max = formText("payNumber");
     return { ok: false, error: { status: 422, title: formText("checkPay"), fields } };
+  }
+  const messages = await getTranslations("requisitions.form");
+  const errors: Record<string, string> = {};
+  const shifts = [];
+  for (const index of [0, 1]) {
+    const prefix = `shift_${index}_`;
+    const name = text(form, prefix + "name");
+    const start = text(form, prefix + "start");
+    const end = text(form, prefix + "end");
+    if (!name && !start && !end) continue;
+    if (name && start && end) shifts.push({ name, start, end, weekdays: ALL_DAYS });
+    else {
+      if (!name) errors[prefix + "name"] = messages("incompleteShift");
+      if (!start) errors[prefix + "start"] = messages("incompleteShift");
+      if (!end) errors[prefix + "end"] = messages("incompleteShift");
+    }
+  }
+  const minimum = text(form, "min_shifts");
+  const coverage = parseWholeNumber(minimum ?? "");
+  if (minimum && (coverage === undefined || coverage < 1 || coverage > 7)) {
+    errors.min_shifts = messages("invalidMinimum");
+  }
+  const allocations = [];
+  for (const branch_id of list(form, "branch_ids")) {
+    const field = `headcount_${branch_id}`;
+    const headcount = parseWholeNumber(text(form, field) ?? "");
+    if (headcount === undefined || headcount < 1 || headcount > 500) errors[field] = messages("invalidHeadcount");
+    else allocations.push({ branch_id, headcount });
+  }
+  if (Object.keys(errors).length) {
+    return { ok: false, error: { status: 422, title: messages("checkSchedule"), fields: errors } };
   }
   const result = await (
     await api()

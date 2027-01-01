@@ -15,6 +15,7 @@ from typing import Any, Literal
 
 from fori_api.domain.display import day_month, fa
 from fori_api.domain.shifts import Shift
+from fori_common.jalali import to_jalali
 
 type RuleType = Literal[
     "branch_choice",
@@ -65,6 +66,19 @@ EXPERIENCE_LABELS: dict[str, str] = {
 }
 DECLARATIONS: tuple[str, ...] = ("have", "getting", "no")
 ALL_ELIGIBLE_TEXT = "همه‌ی شرایط این آگهی را دارید."
+DOCUMENT_NAMES_EN = {
+    "national_id_card": "national ID card",
+    "health_card": "health card",
+    "no_criminal_record": "criminal record clearance",
+    "education_certificate": "education certificate",
+    "insurance_record": "insurance record",
+    "work_permit": "work permit",
+}
+EXPERIENCE_EN = {
+    "under_1y": "some experience in this role",
+    "1_3y": "at least one year of experience in this role",
+    "over_3y": "more than three years of experience in this role",
+}
 
 
 class RuleError(ValueError):
@@ -246,7 +260,179 @@ def rule_text(rule: Rule) -> str:
     raise RuleError(f"unknown rule type {rule.type!r}")  # pragma: no cover - guarded above
 
 
+def _weekly_requirement(params: Mapping[str, Any]) -> str:
+    count = params["min_per_week"]
+    label = "shift" if count == 1 else "shifts"
+    text = f"at least {count} {label} a week"
+    if params.get("until"):
+        text += " through " + to_jalali(date.fromisoformat(params["until"])).format("en")
+    return text
+
+
+def english_rule_text(rule: Rule) -> str:
+    """Only translate the generated default. Preserve the employer's own wording."""
+    if rule.type not in RULE_TYPES or rule.candidate_text != rule_text(rule):
+        return rule.candidate_text
+    p = rule.params
+    match rule.type:
+        case "branch_choice":
+            count = p.get("max_choices", 3)
+            return f"Choose up to {count} {'branch' if count == 1 else 'branches'}."
+        case "shift_coverage":
+            return f"You must be available for {_weekly_requirement(p)}."
+        case "start_by":
+            return f"Start by {to_jalali(date.fromisoformat(p['date'])).format('en')}."
+        case "legal_min_age":
+            return "You must be at least 15 to work."
+        case "young_worker_limits":
+            return "Under 18s cannot do heavy work or work between 22:00 and 06:00."
+        case "document_declared":
+            action = "have or be getting" if p.get("accept_getting", True) else "have"
+            return f"You must {action} your {DOCUMENT_NAMES_EN[p['doc_type']]}."
+        case "experience_declared":
+            return f"You need {EXPERIENCE_EN[p['min_band']]}."
+        case "custom_yes_no":
+            answer = "Yes" if p.get("required", "yes") == "yes" else "No"
+            return f"{p['question']} The required answer is {answer}."
+    return rule.candidate_text
+
+
 # --- evaluation ---------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class _Reason:
+    fa: str
+    en: str
+
+
+_NO_MATCH = _Reason(
+    "هیچ‌کدام از شیفت‌های انتخابی شما در این آگهی نیست.",
+    "None of your selected shifts are available for this job.",
+)
+_AGE_UNKNOWN = _Reason(
+    "بازه‌ی سنی شما مشخص نیست؛ لطفاً به این سؤال پاسخ دهید.",
+    "Your age group is missing. Please answer the age question.",
+)
+_NIGHT_HOURS = _Reason(
+    "شیفت‌های انتخابی شما ساعت شب (۲۲ تا ۶) دارند و برای زیر ۱۸ سال مجاز نیستند.",
+    "Your selected shifts include hours between 22:00 and 06:00. Under 18s cannot work then.",
+)
+_COUNT_UNKNOWN = _Reason(
+    "تعداد شیفت‌هایی که در هفته می‌توانید بیایید مشخص نیست.",
+    "We need to know how many shifts you can work each week.",
+)
+_START_UNKNOWN = _Reason(
+    "زودترین تاریخ شروع کار شما مشخص نیست.",
+    "We need to know the earliest date you can start.",
+)
+_EXPERIENCE_UNKNOWN = _Reason(
+    "سابقه‌ی شما در این کار مشخص نیست.",
+    "We need to know how much experience you have in this role.",
+)
+
+
+def _coverage_reason(p: Mapping[str, Any], count: int) -> _Reason:
+    until = f" تا {day_month(date.fromisoformat(p['until']))}" if p.get("until") else ""
+    return _Reason(
+        f"این شعبه{until} حداقل {fa(p['min_per_week'])} شیفت در هفته لازم دارد؛ "
+        f"شما {fa(count)} شیفت انتخاب کرده‌اید.",
+        f"This branch needs {_weekly_requirement(p)}. You selected {count}.",
+    )
+
+
+def _start_reason(deadline: date, start: date) -> _Reason:
+    return _Reason(
+        f"شروع کار باید حداکثر تا {day_month(deadline)} باشد؛ "
+        f"شما از {day_month(start)} می‌توانید شروع کنید.",
+        f"You need to start by {to_jalali(deadline).format('en')}. "
+        f"Your earliest start date is {to_jalali(start).format('en')}.",
+    )
+
+
+def _document_reason(kind: str, *, unknown: bool) -> _Reason:
+    if unknown:
+        return _Reason(
+            f"معلوم نیست {DOCUMENT_TYPES[kind]} دارید یا نه.",
+            f"We need to know whether you have your {DOCUMENT_NAMES_EN[kind]}.",
+        )
+    return _Reason(
+        f"این آگهی {DOCUMENT_TYPES[kind]} لازم دارد.",
+        f"This job requires your {DOCUMENT_NAMES_EN[kind]}.",
+    )
+
+
+def _experience_reason(band: str) -> _Reason:
+    return _Reason(
+        f"این آگهی سابقه‌ی {EXPERIENCE_LABELS[band]} یا بیشتر در همین کار لازم دارد.",
+        f"This job requires {EXPERIENCE_EN[band]}.",
+    )
+
+
+def _question_reason(question: str, *, unknown: bool) -> _Reason:
+    if unknown:
+        return _Reason(
+            f"به سؤال «{question}» پاسخ نداده‌اید.",
+            f"You haven’t answered “{question}”.",
+        )
+    return _Reason(
+        f"جواب شما به «{question}» با شرط آگهی جور نیست.",
+        f"Your answer to “{question}” does not meet the requirement for this job.",
+    )
+
+
+def _possible_reasons(rule: Rule, values: Mapping[str, Any], result: str) -> Iterable[_Reason]:
+    """Render the available messages without re-evaluating any conditions or thresholds."""
+    p = rule.params
+    match rule.type, result:
+        case "legal_min_age", "unknown":
+            yield _AGE_UNKNOWN
+        case "young_worker_limits", "not_eligible":
+            yield _NIGHT_HOURS
+        case "shift_coverage", "unknown":
+            yield _COUNT_UNKNOWN
+        case "shift_coverage", "not_eligible":
+            yield _NO_MATCH
+            count = values.get("shift_coverage")
+            if isinstance(count, int) and not isinstance(count, bool):
+                yield _coverage_reason(p, count)
+        case "start_by", "unknown":
+            yield _START_UNKNOWN
+        case "start_by", "not_eligible":
+            if start := values.get("earliest_start"):
+                yield _start_reason(date.fromisoformat(p["date"]), date.fromisoformat(str(start)))
+        case "document_declared", _:
+            yield _document_reason(p["doc_type"], unknown=result == "unknown")
+        case "experience_declared", "unknown":
+            yield _EXPERIENCE_UNKNOWN
+        case "experience_declared", "not_eligible":
+            yield _experience_reason(p["min_band"])
+        case "custom_yes_no", _:
+            yield _question_reason(p["question"], unknown=result == "unknown")
+
+
+def english_verdict(
+    verdict: dict[str, Any], rules: Sequence[Rule], values: Mapping[str, Any]
+) -> dict[str, Any]:
+    """Translate an exact recorded reason using its own branch and rule revision only."""
+    text = verdict.get("candidate_text")
+    if not text:
+        return verdict
+    if verdict["result"] == "eligible" and text == ALL_ELIGIBLE_TEXT:
+        return {**verdict, "candidate_text": "You meet all the requirements for this job."}
+    if verdict["result"] not in {"unknown", "not_eligible"}:
+        return verdict
+    for rule in rules:
+        if rule.type != verdict.get("rule_type") or not rule.applies_to(verdict["branch_id"]):
+            continue
+        try:
+            for reason in _possible_reasons(rule, values, verdict["result"]):
+                if text == reason.fa:
+                    return {**verdict, "candidate_text": reason.en}
+        except KeyError, TypeError, ValueError:
+            # An incomplete historical snapshot must not hide the original explanation.
+            continue
+    return verdict
 
 
 def _check(rule: Rule, answers: Answers, shifts: Sequence[Shift]) -> tuple[Verdict, str] | None:
@@ -258,7 +444,7 @@ def _check(rule: Rule, answers: Answers, shifts: Sequence[Shift]) -> tuple[Verdi
         case "legal_min_age":
             band = answers.get("legal_age_band")
             if band in (None, "not_sure"):
-                return "unknown", "بازه‌ی سنی شما مشخص نیست؛ لطفاً به این سؤال پاسخ دهید."
+                return "unknown", _AGE_UNKNOWN.fa
             return None  # under 15 never reaches evaluation (under-legal-age)
         case "young_worker_limits":
             if answers.get("legal_age_band") != "young_worker":
@@ -266,65 +452,48 @@ def _check(rule: Rule, answers: Answers, shifts: Sequence[Shift]) -> tuple[Verdi
             allowed = {s.key for s in shifts if s.young_worker_allowed}
             if allowed.intersection(answers.shift_availability):
                 return None
-            return (
-                "not_eligible",
-                "شیفت‌های انتخابی شما ساعت شب (۲۲ تا ۶) دارند و برای زیر ۱۸ سال مجاز نیستند.",
-            )
+            return "not_eligible", _NIGHT_HOURS.fa
         case "shift_coverage":
             offered = {s.key for s in shifts}
             if offered and not offered.intersection(answers.shift_availability):
-                return "not_eligible", "هیچ‌کدام از شیفت‌های انتخابی شما در این آگهی نیست."
+                return "not_eligible", _NO_MATCH.fa
             count = answers.get("shift_coverage")
             if not isinstance(count, int) or isinstance(count, bool):
-                return "unknown", "تعداد شیفت‌هایی که در هفته می‌توانید بیایید مشخص نیست."
+                return "unknown", _COUNT_UNKNOWN.fa
             if count >= p["min_per_week"]:
                 return None
-            until = f" تا {day_month(date.fromisoformat(p['until']))}" if p.get("until") else ""
-            return (
-                "not_eligible",
-                f"این شعبه{until} حداقل {fa(p['min_per_week'])} شیفت در هفته لازم دارد؛ "
-                f"شما {fa(count)} شیفت انتخاب کرده‌اید.",
-            )
+            return "not_eligible", _coverage_reason(p, count).fa
         case "start_by":
             raw = answers.get("earliest_start")
             try:
                 start = raw if isinstance(raw, date) else date.fromisoformat(str(raw))
             except ValueError:
-                return "unknown", "زودترین تاریخ شروع کار شما مشخص نیست."
+                return "unknown", _START_UNKNOWN.fa
             deadline = date.fromisoformat(p["date"])
             if start <= deadline:
                 return None
-            return (
-                "not_eligible",
-                f"شروع کار باید حداکثر تا {day_month(deadline)} باشد؛ "
-                f"شما از {day_month(start)} می‌توانید شروع کنید.",
-            )
+            return "not_eligible", _start_reason(deadline, start).fa
         case "document_declared":
             value = answers.get(f"document:{p['doc_type']}")
-            name = DOCUMENT_TYPES[p["doc_type"]]
             if value == "have" or (value == "getting" and p.get("accept_getting", True)):
                 return None
             if value in ("getting", "no"):
-                return "not_eligible", f"این آگهی {name} لازم دارد."
-            return "unknown", f"معلوم نیست {name} دارید یا نه."
+                return "not_eligible", _document_reason(p["doc_type"], unknown=False).fa
+            return "unknown", _document_reason(p["doc_type"], unknown=True).fa
         case "experience_declared":
             value = answers.get("experience_same_role")
             if value not in EXPERIENCE_BANDS:
-                return "unknown", "سابقه‌ی شما در این کار مشخص نیست."
+                return "unknown", _EXPERIENCE_UNKNOWN.fa
             if EXPERIENCE_BANDS.index(value) >= EXPERIENCE_BANDS.index(p["min_band"]):
                 return None
-            return (
-                "not_eligible",
-                f"این آگهی سابقه‌ی {EXPERIENCE_LABELS[p['min_band']]} یا بیشتر در همین کار "
-                "لازم دارد.",
-            )
+            return "not_eligible", _experience_reason(p["min_band"]).fa
         case "custom_yes_no":
             value = answers.get(p["key"])
             if value not in ("yes", "no"):
-                return "unknown", f"به سؤال «{p['question']}» پاسخ نداده‌اید."
+                return "unknown", _question_reason(p["question"], unknown=True).fa
             if value == p.get("required", "yes"):
                 return None
-            return "not_eligible", f"جواب شما به «{p['question']}» با شرط آگهی جور نیست."
+            return "not_eligible", _question_reason(p["question"], unknown=False).fa
     raise RuleError(f"unknown rule type {rule.type!r}")  # pragma: no cover
 
 

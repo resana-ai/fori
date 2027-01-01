@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from fori_api import clock
 from fori_api.domain import statuses
 from fori_api.domain.display import day_month
-from fori_api.domain.rules import DOCUMENT_TYPES, EXPERIENCE_BANDS
+from fori_api.domain.rules import DOCUMENT_TYPES, EXPERIENCE_BANDS, english_rule_text
 from fori_api.domain.text import EMPLOYMENT_FA
 from fori_api.errors import Problem
 from fori_api.ids import new_id
@@ -213,7 +213,7 @@ async def questions(session: AsyncSession, requisition: Requisition) -> dict[str
 
 
 async def public_opening(
-    session: AsyncSession, platform: Platform, opening: Opening
+    session: AsyncSession, platform: Platform, opening: Opening, *, language: str = "fa"
 ) -> dict[str, Any]:
     requisition = await session.get(Requisition, opening.requisition_id)
     branch = await session.get(Branch, opening.branch_id)
@@ -233,6 +233,18 @@ async def public_opening(
     others: list[dict[str, Any]] = []
     if status != "open":
         others = await nearby_openings(session, branch, exclude=[opening.id])
+    if language == "en":
+        order_text = (
+            "Applications are reviewed in the order they arrive."
+            if ordering == ["applied_at"]
+            else "Applications are reviewed in the order described in this ad."
+        )
+    else:
+        order_text = (
+            "درخواست‌ها به ترتیب زمان ارسال بررسی می‌شوند."
+            if ordering == ["applied_at"]
+            else "ترتیب بررسی فقط همان است که در آگهی نوشته شده."
+        )
     view = {
         "opening_id": opening.id,
         "requisition_id": requisition.id,
@@ -260,11 +272,15 @@ async def public_opening(
         "required_documents": [
             {"type": d, "label": DOCUMENT_TYPES.get(d, d)} for d in requisition.required_documents
         ],
-        "rules": [{"type": r.type, "candidate_text": r.candidate_text} for r in rules],
+        "rules": [
+            {
+                "type": r.type,
+                "candidate_text": english_rule_text(r) if language == "en" else r.candidate_text,
+            }
+            for r in rules
+        ],
         "ordering": ordering,
-        "ordering_text": "درخواست‌ها به ترتیب زمان ارسال بررسی می‌شوند."
-        if ordering == ["applied_at"]
-        else "ترتیب بررسی فقط همان است که در آگهی نوشته شده.",
+        "ordering_text": order_text,
         "deadline": requisition.deadline,
         "deadline_display": day_month(requisition.deadline) if requisition.deadline else None,
         "questions": await questions(session, requisition) if status == "open" else None,

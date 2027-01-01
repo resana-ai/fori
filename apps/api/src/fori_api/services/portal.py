@@ -7,19 +7,25 @@ branch-proposed moves and transfers, pool, voluntary self-identification, human 
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from fori_api import clock
 from fori_api.domain import statuses
 from fori_api.domain.calendar import holiday_dates
 from fori_api.domain.display import TEHRAN, slot_display
-from fori_api.domain.rules import DOCUMENT_TYPES
+from fori_api.domain.rules import (
+    DOCUMENT_TYPES,
+    Rule,
+    english_verdict,
+    normalize_rules,
+    rules_from_json,
+)
 from fori_api.errors import Problem
 from fori_api.ids import new_id
 from fori_api.models.candidates import Applicant, Application, SelfId
 from fori_api.models.decisions import DocumentRequest, Offer, ReviewRequest
-from fori_api.models.hiring import AbuseReport, Requisition
+from fori_api.models.hiring import AbuseReport, Requisition, RuleSet
 from fori_api.models.org import Branch
 from fori_api.models.scheduling import Booking, Slot, WaitlistEntry
 from fori_api.models.work import InboxMessage, InboxThread, Task
@@ -68,7 +74,9 @@ def add_business_days(start: datetime, days: int) -> datetime:
     return current
 
 
-async def portal(session: AsyncSession, resolved: Resolved) -> dict[str, Any]:
+async def portal(
+    session: AsyncSession, resolved: Resolved, *, language: str = "fa"
+) -> dict[str, Any]:
     """Everything the person has in this organisation; no staff notes, no other people."""
     applicant = resolved.applicant
     applications = (
@@ -79,6 +87,26 @@ async def portal(session: AsyncSession, resolved: Resolved) -> dict[str, Any]:
         )
     ).all()
     items = [await application_card(session, a, applicant) for a in applications]
+    if language == "en":
+        # Load the evaluated rule revisions together, even after the ad has been edited.
+        versions = {
+            (a.requisition_id, a.rule_set_version)
+            for a in applications
+            if a.rule_set_version and any(v["result"] != "eligible" for v in a.verdicts)
+        }
+        snapshots: dict[tuple[str, int], list[Rule]] = {}
+        if versions:
+            key = tuple_(RuleSet.requisition_id, RuleSet.version)
+            rows = await session.scalars(select(RuleSet).where(key.in_(list(versions))))
+            snapshots = {(r.requisition_id, r.version): rules_from_json(r.rules) for r in rows}
+        default = normalize_rules([])
+        for application, card in zip(applications, items, strict=True):
+            revision = application.rule_set_version
+            key_pair = (application.requisition_id, revision)
+            rules = snapshots.get(key_pair, []) if revision else default
+            card["verdicts"] = [
+                english_verdict(v, rules, application.answers) for v in card["verdicts"]
+            ]
     return {
         "first_name": applicant.name.split(" ")[0] if applicant.name else "",
         "phone_masked": _mask(applicant),

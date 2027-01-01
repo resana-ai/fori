@@ -14,6 +14,7 @@ from fastapi.security import HTTPAuthorizationCredentials
 from fori_api.deps import PlatformDep, PublicDB, get_sessionmaker
 from fori_api.domain.tokens import hash_token
 from fori_api.errors import Problem, problem_response, problem_responses, render_problem
+from fori_api.i18n import request_language
 from fori_api.idempotency import IdempotentRoute
 from fori_api.models.decisions import DocumentRequest
 from fori_api.ratelimit import check, ip_hash
@@ -185,11 +186,14 @@ async def book(
     dependencies=[PublicRead],
 )
 async def public_opening(
-    slug: str, session: PublicDB, platform: PlatformDep, response: Response
+    slug: str, session: PublicDB, platform: PlatformDep, request: Request, response: Response
 ) -> dict[str, Any]:
     opening = await apply.opening_by_slug(session, slug)
     response.headers["Cache-Control"] = "public, max-age=60, stale-while-revalidate=300"
-    return await apply.public_opening(session, platform, opening)
+    response.headers["Vary"] = "Accept-Language"
+    return await apply.public_opening(
+        session, platform, opening, language=request_language(request)
+    )
 
 
 @router.get(
@@ -871,9 +875,10 @@ async def answer_replacement(
 @router.get(
     "/me/{token}", summary="Applicant portal data (magic link, 30 days)", dependencies=[PublicRead]
 )
-async def me(token: str, session: PublicDB) -> dict[str, Any]:
+async def me(token: str, session: PublicDB, request: Request, response: Response) -> dict[str, Any]:
     resolved = await _resolve(session, token, ("portal",))
-    return await portal.portal(session, resolved)
+    response.headers["Vary"] = "Accept-Language"
+    return await portal.portal(session, resolved, language=request_language(request))
 
 
 @router.post("/me/link", status_code=202, summary="Send a fresh portal link to a verified phone")

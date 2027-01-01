@@ -92,9 +92,9 @@ class TestNativeRelease:
                 assert args[-2] == self.target
                 assert not any(".tags=" in arg for arg in args)
                 prefix = self.target + ".platform="
-                platform = next(arg[len(prefix):] for arg in args if arg.startswith(prefix))
+                platform = next(arg[len(prefix) :] for arg in args if arg.startswith(prefix))
                 output = self.target + ".output="
-                exporter = next(arg[len(output):] for arg in args if arg.startswith(output))
+                exporter = next(arg[len(output) :] for arg in args if arg.startswith(output))
                 row = {
                     "labels": {
                         "org.opencontainers.image.source": self.job.source,

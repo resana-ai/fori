@@ -8,7 +8,7 @@ import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense } from "react";
 import { Refine } from "@/components/refine";
 import { ActionButton, ActionForm, SubmitButton } from "@/components/action-form";
-import { AppLink } from "@/components/app-link";
+import { AppLink, crumbLink } from "@/components/app-link";
 import { PageDraft } from "@/components/page-ai";
 import { Status } from "@/components/status";
 import { cn } from "@resana/ui/cn";
@@ -129,7 +129,7 @@ export default async function ThreadPage({ params, searchParams }: Props) {
   const t = await getTranslations("inbox");
   return (
     <>
-      <PageHeader title={t("thread")} breadcrumbs={[{ label: t("title"), href: back }]} />
+      <PageHeader title={t("thread")} renderLink={crumbLink} breadcrumbs={[{ label: t("title"), href: back }]} />
       <Suspense fallback={<SkeletonCards count={1} label={t("loading")} />}>
         <Thread id={id} />
       </Suspense>

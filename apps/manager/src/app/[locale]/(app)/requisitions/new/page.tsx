@@ -1,3 +1,4 @@
+import { crumbLink } from "@/components/app-link";
 import { PageHeader } from "@resana/ui/page-header";
 import { SkeletonCards } from "@resana/ui/skeleton";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -35,7 +36,11 @@ export default async function NewRequisitionPage({ params }: Props) {
   const t = await getTranslations("requisitions");
   return (
     <>
-      <PageHeader title={t("form.title")} breadcrumbs={[{ label: t("title"), href: "/requisitions" }]} />
+      <PageHeader
+        title={t("form.title")}
+        renderLink={crumbLink}
+        breadcrumbs={[{ label: t("title"), href: "/requisitions" }]}
+      />
       <Suspense fallback={<SkeletonCards count={3} label={t("loading")} />}>
         <Form />
       </Suspense>

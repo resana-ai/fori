@@ -2,6 +2,7 @@ import { Building2, Gauge } from "lucide-react";
 
 import { PanelHeader } from "@/components/hiring-scene";
 import { Card, CardContent, CardHeader, CardTitle } from "@resana/ui/card";
+import { crumbLink } from "@/components/app-link";
 import { PageHeader } from "@resana/ui/page-header";
 import { SkeletonCards } from "@resana/ui/skeleton";
 import { CapacityEditor } from "@/components/capacity-editor";
@@ -31,7 +32,11 @@ async function Branch({ id }: { id: string }) {
   return (
     <>
       <PanelHeader compact initial={0} review="fori_branch" subject={branch.id}>
-        <PageHeader title={t("detail")} breadcrumbs={[{ label: t("title"), href: "/branches" }]} />
+        <PageHeader
+          title={t("detail")}
+          renderLink={crumbLink}
+          breadcrumbs={[{ label: t("title"), href: "/branches" }]}
+        />
       </PanelHeader>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start">
         <Card className="min-w-0">

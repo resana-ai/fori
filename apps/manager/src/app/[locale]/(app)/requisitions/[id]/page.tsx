@@ -1,6 +1,7 @@
 import { Alert } from "@resana/ui/alert";
 import { Badge } from "@resana/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@resana/ui/card";
+import { crumbLink } from "@/components/app-link";
 import { PageHeader } from "@resana/ui/page-header";
 import { SkeletonCards } from "@resana/ui/skeleton";
 import { Table, TBody, TD, TH, THead, TR } from "@resana/ui/table";
@@ -176,7 +177,11 @@ async function RequisitionView({ params }: Props) {
   const t = await getTranslations("requisitions");
   return (
     <>
-      <PageHeader title={t("detail")} breadcrumbs={[{ label: t("title"), href: "/requisitions" }]} />
+      <PageHeader
+        title={t("detail")}
+        renderLink={crumbLink}
+        breadcrumbs={[{ label: t("title"), href: "/requisitions" }]}
+      />
       <Suspense fallback={<SkeletonCards count={2} label={t("loading")} />}>
         <Requisition id={id} />
       </Suspense>

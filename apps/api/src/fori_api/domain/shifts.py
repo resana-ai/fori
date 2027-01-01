@@ -6,7 +6,7 @@ night window (22:00–06:00) by at least one minute; that flag cannot be switche
 """
 
 from dataclasses import dataclass
-from datetime import time
+from datetime import datetime, time, timedelta
 
 from fori_api.domain.legal import LegalConfig, legal_config
 from fori_common.persian import to_persian_digits
@@ -28,6 +28,12 @@ def span(start: time, end: time) -> tuple[int, int]:
 def duration_minutes(start: time, end: time) -> int:
     s, e = span(start, end)
     return e - s
+
+
+def fits_hours(local: datetime, duration_min: int, start: time, end: time) -> bool:
+    opened = datetime.combine(local.date(), start, local.tzinfo)
+    closed = opened + timedelta(minutes=duration_minutes(start, end))
+    return opened <= local and local + timedelta(minutes=duration_min) <= closed
 
 
 def overlaps_night(start: time, end: time, config: LegalConfig | None = None) -> bool:

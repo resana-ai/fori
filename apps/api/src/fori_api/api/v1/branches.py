@@ -15,7 +15,7 @@ from fori_api.deps import PlatformDep, TenantDB
 from fori_api.domain import calendar as calendar_domain
 from fori_api.domain import csvimport
 from fori_api.domain.display import TEHRAN
-from fori_api.domain.shifts import overlaps_night, parse_time
+from fori_api.domain.shifts import fits_hours, overlaps_night, parse_time
 from fori_api.domain.tokens import new_token
 from fori_api.errors import Problem, problem_responses
 from fori_api.idempotency import IdempotentRoute
@@ -626,10 +626,13 @@ async def create_closure(
         local = slot.starts_at.astimezone(TEHRAN)
         if local.date() != body.day:
             continue
-        if body.kind == "reduced_hours" and row.start and row.end:
-            ends = (local + timedelta(minutes=slot.duration_min)).time()
-            if row.start <= local.time() and ends <= row.end:
-                continue
+        if (
+            body.kind == "reduced_hours"
+            and row.start
+            and row.end
+            and fits_hours(local, slot.duration_min, row.start, row.end)
+        ):
+            continue
         await scheduling.cancel_slot(
             session, platform, slot=slot, reason=body.name or "تعطیلی شعبه"
         )

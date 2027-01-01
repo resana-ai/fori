@@ -33,6 +33,7 @@ from fori_api.domain.capacity import (
     plan_slots,
 )
 from fori_api.domain.display import TEHRAN, slot_display
+from fori_api.domain.shifts import fits_hours
 from fori_api.domain.tokens import checkin_code, hash_token, new_token
 from fori_api.errors import Problem
 from fori_api.ids import new_id
@@ -1295,10 +1296,13 @@ async def generate(
         for item in planned:
             local = item.starts_at.astimezone(TEHRAN)
             window = reduced.get(local.date())
-            if window and window[0] and window[1]:
-                ends = (local + timedelta(minutes=item.duration_min)).time()
-                if local.time() < window[0] or ends > window[1]:
-                    continue
+            if (
+                window
+                and window[0]
+                and window[1]
+                and not fits_hours(local, item.duration_min, window[0], window[1])
+            ):
+                continue
             cap = caps.get(item.template_id)
             if cap is not None and item.effective_capacity > effective_capacity(item.capacity, cap):
                 item = replace(item, effective_capacity=effective_capacity(item.capacity, cap))

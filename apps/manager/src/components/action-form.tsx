@@ -41,11 +41,11 @@ export function useFieldError(name: string): string | undefined {
   return useContext(FieldErrors)?.[name];
 }
 
-function report(result: ActionResult, fallback: string | undefined) {
+function report(result: ActionResult, fallback: string | undefined, source: "form" | "button") {
   if (result.ok) {
     const title = result.message ?? fallback;
     if (title) toast({ title, tone: "success" });
-  } else if (!result.error.fields) {
+  } else if (source === "button" || !result.error.fields) {
     toast({ title: result.error.title, description: result.error.detail ?? undefined, tone: "danger" });
   }
 }
@@ -80,12 +80,14 @@ export function ActionForm<T>({
   const ready = useSyncExternalStore(subscribeToMount, mounted, serverRender);
   const ref = useRef<HTMLFormElement>(null);
   const submittedFocus = useRef<Element | null>(null);
+  const editedAfterSubmit = useRef(false);
   const [state, dispatch, pending] = useActionState(async (_: ActionResult<T> | null, form: FormData) => {
+    editedAfterSubmit.current = false;
     const result = await action(form);
-    report(result, success);
+    report(result, success, "form");
     if (result.ok) {
       setKey(crypto.randomUUID());
-      if (reset) ref.current?.reset();
+      if (reset && !editedAfterSubmit.current) ref.current?.reset();
       onSuccess?.(result);
     }
     return result;
@@ -93,7 +95,11 @@ export function ActionForm<T>({
   const [, startTransition] = useTransition();
   const fields = state && !state.ok ? state.error.fields : undefined;
   useEffect(() => {
-    if (fields && (document.activeElement === submittedFocus.current || document.activeElement === document.body)) {
+    if (
+      fields &&
+      !editedAfterSubmit.current &&
+      (document.activeElement === submittedFocus.current || document.activeElement === document.body)
+    ) {
       ref.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
     }
   }, [fields]);
@@ -104,6 +110,9 @@ export function ActionForm<T>({
       method="post"
       inert={!ready}
       id={id}
+      onChangeCapture={() => {
+        editedAfterSubmit.current = true;
+      }}
       className={className}
       aria-label={ariaLabel}
       // Not `action={dispatch}`: React clears a form once its action returns, and a form the API
@@ -172,7 +181,7 @@ export function ActionButton<T>({
         form.set("_idem", key);
         for (const [name, value] of Object.entries(fields ?? {})) form.set(name, value);
         const result = await action(form);
-        report(result, success);
+        report(result, success, "button");
         if (result.ok) {
           setKey(crypto.randomUUID());
           setOpen(false);

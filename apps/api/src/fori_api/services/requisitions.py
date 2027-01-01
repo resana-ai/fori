@@ -789,19 +789,20 @@ async def duplicate(session: AsyncSession, requisition: Requisition, who: Access
     )
     session.add(copy)
     await session.flush()
+    openings = await openings_of(session, requisition.id)
     branches = {
         b.id: b
         for b in (
             await session.scalars(
                 select(Branch).where(
-                    Branch.id.in_([o.branch_id for o in await openings_of(session, requisition.id)])
+                    Branch.id.in_([o.branch_id for o in openings]), Branch.status == "active"
                 )
             )
         ).all()
     }
-    for opening in await openings_of(session, requisition.id):
+    for opening in openings:
         branch = branches.get(opening.branch_id)
-        if branch is None or branch.status != "active":
+        if branch is None:
             continue
         session.add(
             Opening(
@@ -815,7 +816,16 @@ async def duplicate(session: AsyncSession, requisition: Requisition, who: Access
             )
         )
     rules, ordering = await screening.current_rules(session, requisition)
-    custom = [r for r in rules_to_json(rules) if r["type"] not in PLATFORM_RULES]
+    custom = []
+    for rule in rules_to_json(rules):
+        if rule["type"] in PLATFORM_RULES:
+            continue
+        if rule["branch_ids"]:
+            scope = [bid for bid in rule["branch_ids"] if bid in branches]
+            if not scope:
+                continue
+            rule["branch_ids"] = scope
+        custom.append(rule)
     await _save_rules(session, copy, checked_rules(custom, set(branches)), ordering, who.user_id)
     return copy
 

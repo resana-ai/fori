@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from fori_api import clock
 from fori_api.domain.display import TEHRAN
 from fori_api.domain.fairness import four_fifths
-from fori_api.domain.funnel import Funnel, median_days
+from fori_api.domain.funnel import STAGES, Funnel, median_days
 from fori_api.domain.shifts import WEEKDAYS_FA, weekday_iran
 from fori_api.models.candidates import Application, EligibilityResult, SelfId
 from fori_api.models.decisions import Decision, Note, Offer
@@ -80,10 +80,8 @@ def _apps(scope: Scope) -> Select[Application]:
 
 
 class PostgresAnalytics:
-    async def _stage_counts(
-        self, session: AsyncSession, scope: Scope, channel: str | None = None
-    ) -> dict[str, int]:
-        events = select(FunnelEvent.kind, func.count()).where(
+    async def _beacons(self, session: AsyncSession, scope: Scope) -> dict[str, dict[str, int]]:
+        events = select(FunnelEvent.channel, FunnelEvent.kind, func.count()).where(
             FunnelEvent.at >= scope.start,
             FunnelEvent.at < scope.end,
             FunnelEvent.kind.in_(("view", "apply_start")),
@@ -92,9 +90,18 @@ class PostgresAnalytics:
             events = events.where(FunnelEvent.requisition_id == scope.requisition_id)
         if scope.branch_ids is not None:
             events = events.where(FunnelEvent.branch_id.in_(list(scope.branch_ids) or [""]))
-        if channel:
-            events = events.where(FunnelEvent.channel == channel)
-        beacons = dict((await session.execute(events.group_by(FunnelEvent.kind))).all())
+        counts: dict[str, dict[str, int]] = {}
+        rows = await session.execute(events.group_by(FunnelEvent.channel, FunnelEvent.kind))
+        for channel, kind, count in rows:
+            # Tracked API publications become board applications on submission.
+            source = "board" if channel == "api" else channel or "unknown"
+            bucket = counts.setdefault(source, {"views": 0, "apply_started": 0})
+            bucket["views" if kind == "view" else "apply_started"] += count
+        return counts
+
+    async def _stage_counts(
+        self, session: AsyncSession, scope: Scope, channel: str | None = None
+    ) -> dict[str, int]:
         apps = _apps(scope)
         if channel:
             apps = apps.where(Application.source_channel == channel)
@@ -131,8 +138,6 @@ class PostgresAnalytics:
             )
         )
         return {
-            "views": int(beacons.get("view", 0)),
-            "apply_started": int(beacons.get("apply_start", 0)),
             "applied": int(applied or 0),
             "eligible": int(eligible or 0),
             "booked": int(booked or 0),
@@ -142,27 +147,39 @@ class PostgresAnalytics:
             "started": int(started or 0),
         }
 
+    async def _totals(
+        self, session: AsyncSession, scope: Scope, beacons: dict[str, dict[str, int]]
+    ) -> dict[str, int]:
+        counts = await self._stage_counts(session, scope)
+        return {
+            "views": sum(row["views"] for row in beacons.values()),
+            "apply_started": sum(row["apply_started"] for row in beacons.values()),
+            **counts,
+        }
+
     async def funnel(
         self, session: AsyncSession, scope: Scope, group_by: str = "none"
     ) -> dict[str, Any]:
-        stages = await self._stage_counts(session, scope)
+        beacons = await self._beacons(session, scope)
+        stages = await self._totals(session, scope, beacons)
         result: dict[str, Any] = {
             "stages": stages,
             "rates": Funnel(stages).rates,
             "median_time_to_hire_days": (await self.time_to_hire(session, scope))["median_days"],
         }
-        channels = sorted(
-            set(
-                (
-                    await session.scalars(
-                        _apps(scope).with_only_columns(Application.source_channel).distinct()
-                    )
-                ).all()
+        channels = set(
+            await session.scalars(
+                _apps(scope).with_only_columns(Application.source_channel).distinct()
             )
         )
-        result["by_channel"] = [
-            {"channel": c, "stages": await self._stage_counts(session, scope, c)} for c in channels
-        ]
+        breakdown = []
+        for source in sorted(channels | beacons.keys()):
+            counts = dict.fromkeys(STAGES, 0)
+            counts.update(beacons.get(source, {}))
+            if source in channels:
+                counts.update(await self._stage_counts(session, scope, source))
+            breakdown.append({"channel": source, "stages": counts})
+        result["by_channel"] = breakdown
         if group_by in ("day", "week"):
             step = timedelta(days=1 if group_by == "day" else 7)
             series = []
@@ -171,9 +188,8 @@ class PostgresAnalytics:
                 part = Scope(
                     scope.branch_ids, scope.requisition_id, cursor, min(cursor + step, scope.end)
                 )
-                series.append(
-                    {"from": cursor.date(), "stages": await self._stage_counts(session, part)}
-                )
+                totals = await self._totals(session, part, await self._beacons(session, part))
+                series.append({"from": cursor.date(), "stages": totals})
                 cursor += step
             result["series"] = series
         return result

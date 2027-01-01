@@ -177,7 +177,7 @@ class TestNativeRelease:
     )
     def test_unexpected_export_stops_before_build(self, row):
         self.native_row.update(row)
-        with pytest.raises(ValueError, match="tags|platform|export|SPDX|attestation"):
+        with pytest.raises(ValueError, match=r"tags|platform|export|SPDX|attestation"):
             self.job.check_native_plan(self.target, "amd64")
         self.execute.assert_not_called()
 
@@ -211,7 +211,7 @@ class TestNativeRelease:
     def test_wrong_receipt_stops_before_tagging(self, invalid):
         file = self.parts / f"{self.target}-arm64.json"
         file.write_text(json.dumps(json.loads(file.read_text()) | invalid))
-        with pytest.raises(ValueError, match="mismatch|digest|platform"):
+        with pytest.raises(ValueError, match=r"mismatch|digest|platform"):
             self.publish()
         assert not self.calls
         assert "digest" not in self.outputs
@@ -238,7 +238,7 @@ class TestNativeRelease:
             entries.append(copy.deepcopy(entries[-1]))
         else:
             entries[0]["digest"] = pin("f")
-        with pytest.raises(ValueError, match="duplicate|changed"):
+        with pytest.raises(ValueError, match=r"duplicate|changed"):
             self.publish()
         assert not list(self.receipts.iterdir())
         assert "digest" not in self.outputs

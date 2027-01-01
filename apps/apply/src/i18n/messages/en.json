@@ -34,14 +34,14 @@
   },
   "notices": {
     "draft_saved": "Draft saved. Return through this link to finish your application.",
-    "applied": "Your application is in. We've also texted you the link to this page.",
+    "applied": "Your application is in. Save the link to this page. A text with the link is queued for delivery.",
     "answers_fixed": "Your answers were corrected and we checked them against the job again.",
     "already_applied": "You've already applied for this ad; here is where it stands.",
     "booked": "Your booking is saved. Keep the reference below.",
     "cancelled": "Your booking is cancelled and the seat went to the next person.",
     "waitlisted": "You're on the waitlist; we'll text you when a seat opens.",
     "withdrawn": "You've withdrawn. Good luck!",
-    "link_sent": "If this number has an application, a fresh link is on its way by SMS.",
+    "link_sent": "If this number has an application, a text with a new link is queued for delivery.",
     "reported": "Thanks. Resana's team will review this ad.",
     "review_requested": "We've asked a person to review your application.",
     "pool_on": "We'll send you new openings from now on.",
@@ -316,7 +316,7 @@
     "done": {
       "coming": "Thanks! See you there.",
       "not_coming": "Thanks for letting us know. Your seat went to the next person.",
-      "rescheduled": "Your time changed; a confirmation SMS is on its way."
+      "rescheduled": "Your time has changed. A confirmation message is queued for delivery."
     }
   },
   "waitlist": {
@@ -324,7 +324,7 @@
     "body": "An interview seat opened up and is held for you for 30 minutes. If you pass, you stay on the list.",
     "accept": "I want this time",
     "decline": "No, keep me on the list",
-    "accepted": "The seat is booked for you. We've texted the details.",
+    "accepted": "Your seat is booked. A message with the details is queued for delivery.",
     "declined": "OK, you stay on the waitlist."
   },
   "device": {

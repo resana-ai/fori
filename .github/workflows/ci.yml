@@ -258,6 +258,8 @@ jobs:
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5
         with:
           version: v3.19.2
+      - name: Check native release receipts and platform selection
+        run: python .github/scripts/test_native_release.py
       - name: Verify Bake targets, packaged workloads and release assets without publishing
         run: |
           python .github/scripts/release.py preview --out "$RUNNER_TEMP/preview"

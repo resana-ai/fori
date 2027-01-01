@@ -1,4 +1,6 @@
 # docker buildx bake — every image of the product, multi-arch, with SBOM and provenance.
+# Native CI exports each Next image by digest before assigning the joint version tag.
+variable "NATIVE_BY_DIGEST" { default = "false" }
 variable "TAG" { default = "dev" }
 variable "REGISTRY" { default = "ghcr.io/resana-ai/fori" }
 variable "MIRROR" { default = "docker.io" }
@@ -48,12 +50,12 @@ target "bot" {
 target "manager" {
   inherits = ["_next"]
   args     = { APP = "manager" }
-  tags     = ["${REGISTRY}/manager:${TAG}"]
+  tags     = NATIVE_BY_DIGEST == "true" ? [] : ["${REGISTRY}/manager:${TAG}"]
 }
 
 # fori-apply: public ads, apply, booking and the applicant portal (kar.resana.ai)
 target "apply" {
   inherits = ["_next"]
   args     = { APP = "apply" }
-  tags     = ["${REGISTRY}/apply:${TAG}"]
+  tags     = NATIVE_BY_DIGEST == "true" ? [] : ["${REGISTRY}/apply:${TAG}"]
 }
